@@ -25,6 +25,7 @@
 <!-- Edge / Windows tile -->
 <meta name="msapplication-TileImage" content="mstile-150x150.png">
 <meta name="msapplication-TileColor" content="#1E5AA8">
+<script src="/mamin-auth.js"></script>
 <style>
   :root{
     --mamin-blue:#1E5AA8;
@@ -125,52 +126,23 @@
   .contact-label{ text-transform:uppercase; letter-spacing:2px; font-size:0.75rem; opacity:0.6; font-weight:700; }
   .contact-number{ font-size:1.2rem; font-weight:800; color:var(--mamin-blue-dark); word-break:break-word; }
 
-  /* ---------- Password lock screen ---------- */
-  #lockScreen{
-    position:fixed; inset:0; z-index:999;
-    background:linear-gradient(135deg,var(--mamin-blue-dark),var(--mamin-blue),var(--mamin-pink));
-    display:flex; align-items:center; justify-content:center;
-    padding:20px;
-  }
-  .lock-box{
-    background:white;
-    border-radius:16px;
-    padding:36px 32px;
-    max-width:320px;
-    width:100%;
-    text-align:center;
-    box-shadow:0 12px 30px rgba(0,0,0,0.3);
-  }
-  .lock-box .plane{ font-size:2.2rem; display:inline-block; transform:rotate(45deg); margin-bottom:6px; }
-  .lock-box h2{ margin:6px 0 4px; font-size:1.3rem; }
-  .lock-box p{ font-size:0.85rem; opacity:0.7; margin:0 0 18px; }
-  .lock-box input{
-    width:100%;
-    padding:12px 14px;
-    font-size:1rem;
-    border:2px solid var(--mamin-pink-light);
-    border-radius:8px;
-    text-align:center;
-    font-family:inherit;
-    margin-bottom:12px;
-  }
-  .lock-box input:focus{ outline:none; border-color:var(--mamin-blue); }
-  .lock-box button{
-    width:100%;
-    padding:12px;
-    border:none;
-    border-radius:8px;
-    background:var(--mamin-blue);
-    color:white;
-    font-weight:800;
-    font-size:1rem;
-    cursor:pointer;
-    font-family:inherit;
-  }
-  .lock-box button:hover{ background:var(--mamin-blue-dark); }
-  .lock-error{ color:#e0435c; font-size:0.85rem; font-weight:700; height:18px; margin-top:10px; }
-  body.locked{ overflow:hidden; }
-  body.locked .ticket-nav, body.locked .page{ display:none; }
+  /* ---------- Mamin account ---------- */
+  .tab.account{ margin-left:6px; background:rgba(255,95,162,0.35); }
+  .tab.account:hover{ background:rgba(255,95,162,0.55); }
+  .tab.active.account{ color:#c2185b; background:var(--paper); }
+  .acct-card{ background:white; border:2px solid var(--mamin-pink-light); border-radius:16px; padding:26px 28px; max-width:440px; margin-top:26px; }
+  .acct-card label{ display:block; font-size:0.75rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--mamin-blue-dark); margin:14px 0 6px; }
+  .acct-card input{ width:100%; padding:12px 14px; font-size:1rem; font-family:inherit; border:2px solid var(--mamin-pink-light); border-radius:10px; outline:none; }
+  .acct-card input:focus{ border-color:var(--mamin-blue); }
+  .acct-btn{ display:inline-block; margin-top:18px; padding:12px 22px; border:none; border-radius:10px; background:var(--mamin-blue); color:white;
+    font-family:inherit; font-weight:800; font-size:1rem; cursor:pointer; text-decoration:none; }
+  .acct-btn:hover{ background:var(--mamin-blue-dark); }
+  .acct-btn.out{ background:white; color:var(--mamin-blue-dark); border:2px solid var(--mamin-pink-light); margin-left:8px; }
+  .acct-btn.out:hover{ border-color:#e0435c; color:#e0435c; }
+  .acct-who{ font-size:1.5rem; font-weight:800; color:var(--mamin-blue-dark); }
+  .acct-role{ display:inline-block; margin-top:6px; font-size:0.7rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:white; background:var(--mamin-pink); padding:4px 10px; border-radius:20px; }
+  .acct-msg{ font-size:0.9rem; font-weight:700; margin-top:12px; min-height:1.2em; color:#e0435c; }
+  .acct-note{ font-size:0.85rem; opacity:0.65; margin-top:16px; line-height:1.5; }
 
   .page{ display:none; animation:fadeIn .35s ease; }
   .page.visible{ display:block; }
@@ -340,19 +312,9 @@
   }
 </style>
 </head>
-<body class="locked">
+<body>
 
-<div id="lockScreen">
-  <div class="lock-box">
-    <div class="plane">&#9992;</div>
-    <h2>M&amp;M Air</h2>
-    <p>Enter the password to enter the site.</p>
-    <p style="margin-top:-10px;"><a href="https://mamin-co.github.io/" style="color:var(--mamin-blue);font-weight:700;">&larr; Back to Mamin</a></p>
-    <input type="password" id="passwordInput" placeholder="Password" autocomplete="off">
-    <button onclick="checkPassword()">Enter</button>
-    <div class="lock-error" id="lockError"></div>
-  </div>
-</div>
+
 
 <nav class="ticket-nav">
   <a class="brand" href="https://mamin-co.github.io/" title="Back to Mamin"><span class="plane">&#9992;</span> M&amp;M AIR<span class="parent">by Mamin</span></a>
@@ -360,7 +322,8 @@
   <button class="tab airport" data-page="airport" onclick="showPage('airport',this)">MIMA Airport</button>
   <button class="tab hawaimin" data-page="hawaimin" onclick="showPage('hawaimin',this)">Hawaimin</button>
   <button class="tab teximac" data-page="teximac" onclick="showPage('teximac',this)">Teximac</button>
-  <button class="tab contact" data-page="contact" onclick="showPage('contact',this)">Contact Us</button>
+  <button class="tab contact" id="contactTab" data-page="contact" onclick="showPage('contact',this)">Contact Us</button>
+  <button class="tab account" id="acctTab" data-page="account" onclick="showPage('account',this)">Sign In</button>
 </nav>
 
 <!-- ================= MAMIN HOME ================= -->
@@ -534,26 +497,65 @@
   </section>
 </div>
 
-<script>
-  const SITE_PASSWORD = "greenhub";
+<!-- ================= MAMIN ACCOUNT ================= -->
+<div id="account" class="page">
+  <section>
+    <div class="hero" style="background:linear-gradient(135deg,var(--mamin-blue-dark),var(--mamin-blue) 50%,var(--mamin-pink));">
+      <div class="code">ACCOUNT</div>
+      <div class="eyebrow" style="color:white;">Mamin Account</div>
+      <h1 id="acctTitle">Sign In</h1>
+      <p class="tagline" style="color:white; opacity:0.95;">One account for Mamin, M&amp;M Air and M&amp;M Lounge.</p>
+    </div>
 
-  function checkPassword(){
-    const input = document.getElementById('passwordInput');
-    const error = document.getElementById('lockError');
-    if(input.value === SITE_PASSWORD){
-      document.body.classList.remove('locked');
-      document.getElementById('lockScreen').style.display = 'none';
-    } else {
-      error.textContent = "Wrong password, try again!";
-      input.value = "";
-      input.focus();
+    <div class="acct-card" id="acctForm">
+      <label for="acctName">Name</label>
+      <input id="acctName" placeholder="e.g. Mac M." autocomplete="username">
+      <label for="acctPw">Password</label>
+      <input type="password" id="acctPw" placeholder="Password" autocomplete="current-password">
+      <button class="acct-btn" type="button" onclick="acctSignIn()">Sign in</button>
+      <div class="acct-msg" id="acctMsg"></div>
+      <div class="acct-note">Signing in here also signs you in on Mamin and M&amp;M Lounge.</div>
+    </div>
+
+    <div class="acct-card" id="acctInfo" style="display:none">
+      <div style="opacity:0.7">Signed in as</div>
+      <div class="acct-who" id="acctWho"></div>
+      <span class="acct-role" id="acctRole"></span>
+      <div>
+        <a class="acct-btn" href="https://mamin-co.github.io/lounge/">Go to the Lounge</a><button class="acct-btn out" type="button" onclick="acctSignOut()">Sign out</button>
+      </div>
+      <div class="acct-note">Signing out here signs you out of all three Mamin sites.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+  function refreshAccount(){
+    var u = MaminAuth.user();
+    document.getElementById('acctTab').textContent = u ? ('\u{1F464} ' + MaminAuth.firstName(u)) : 'Sign In';
+    document.getElementById('acctTitle').textContent = u ? ('Hi, ' + MaminAuth.firstName(u) + '!') : 'Sign In';
+    document.getElementById('acctForm').style.display = u ? 'none' : 'block';
+    document.getElementById('acctInfo').style.display = u ? 'block' : 'none';
+    document.getElementById('contactTab').style.display = u ? '' : 'none';
+    if (!u && document.getElementById('contact').classList.contains('visible')) showPage('home', document.querySelector('.tab[data-page=home]'));
+    if (u){
+      document.getElementById('acctWho').textContent = u.name;
+      document.getElementById('acctRole').textContent = u.role === 'owner' ? 'Owner' : 'Member';
     }
   }
+  function acctSignIn(){
+    var m = document.getElementById('acctMsg');
+    var u = MaminAuth.login(document.getElementById('acctName').value, document.getElementById('acctPw').value);
+    if (!u){ m.textContent = 'Wrong name or password. Try again!'; document.getElementById('acctPw').value=''; return; }
+    m.textContent = ''; refreshAccount(); showPage('home', document.querySelector('.tab[data-page=home]'));
+  }
+  function acctSignOut(){ MaminAuth.logout(); location.reload(); }
+  document.getElementById('acctName').addEventListener('keydown', function(e){ if(e.key==='Enter') document.getElementById('acctPw').focus(); });
+  document.getElementById('acctPw').addEventListener('keydown', function(e){ if(e.key==='Enter') acctSignIn(); });
+  refreshAccount();
+</script>
 
-  document.getElementById('passwordInput').addEventListener('keydown', function(e){
-    if(e.key === 'Enter') checkPassword();
-  });
-
+<script>
   function showPage(id, btn){
     document.querySelectorAll('.page').forEach(p => p.classList.remove('visible'));
     document.getElementById(id).classList.add('visible');
