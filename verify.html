@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boarding Pass Check &mdash; M&amp;M Air</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#123E78">
+<script src="flights.js"></script>
+<style>
+  :root{
+    --blue:#1E5AA8; --blue-dark:#123E78; --pink:#FF5FA2;
+    --hm-pink:#FF6FA5; --hm-green:#2FBF71; --hm-blue:#2E9CD6;
+    --tx-green:#005C5C; --ink:#1A1A2E;
+    --ok:#17a35a; --warn:#e69500; --bad:#e0435c;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{ font-family:'Trebuchet MS','Segoe UI',Verdana,sans-serif; color:var(--ink); background:#0f1b2e; min-height:100vh; }
+  .top{ display:flex; align-items:center; justify-content:space-between; padding:14px 18px; color:white; }
+  .top .brand{ font-weight:900; letter-spacing:2px; font-size:1rem; }
+  .top .brand span{ display:inline-block; transform:rotate(45deg); margin-right:6px; }
+  .top .tag{ font-family:'Courier New',monospace; font-size:0.75rem; letter-spacing:2px; opacity:0.7; }
+  main{ max-width:520px; margin:0 auto; padding:6px 16px 40px; }
+
+  .status{ border-radius:18px; padding:26px 20px; text-align:center; color:white; margin-bottom:16px; animation:pop .45s ease-out; }
+  .status .ic{ width:74px; height:74px; border-radius:50%; background:rgba(255,255,255,0.22); margin:0 auto 12px;
+    display:flex; align-items:center; justify-content:center; font-size:2.6rem; font-weight:900; }
+  .status h1{ margin:0; font-size:1.7rem; letter-spacing:1px; }
+  .status p{ margin:6px 0 0; opacity:0.92; }
+  .status.ok{ background:var(--ok); } .status.warn{ background:var(--warn); } .status.bad{ background:var(--bad); }
+  @keyframes pop{ 0%{ transform:scale(0.92); opacity:0; } 100%{ transform:scale(1); opacity:1; } }
+
+  .card{ background:white; border-radius:18px; overflow:hidden; }
+  .card-head{ padding:16px 20px; color:white; display:flex; justify-content:space-between; align-items:center; }
+  .card-head .al{ font-weight:900; font-size:1.3rem; letter-spacing:1px; }
+  .card-head .al small{ display:block; font-size:0.6rem; letter-spacing:2px; opacity:0.85; text-transform:uppercase; font-weight:700; }
+  .card-head .fno{ font-family:'Courier New',monospace; font-weight:800; font-size:1.2rem; background:rgba(255,255,255,0.2); padding:6px 12px; border-radius:10px; }
+  .HM .card-head{ background:linear-gradient(120deg,var(--hm-blue),var(--hm-green) 55%,var(--hm-pink)); }
+  .TX .card-head{ background:linear-gradient(120deg,var(--tx-green),#003c3c); }
+
+  .who{ padding:20px 20px 4px; }
+  .who .l, .f .l{ font-size:0.62rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; opacity:0.55; }
+  .who .v{ font-size:1.5rem; font-weight:900; margin-top:2px; word-break:break-word; }
+  .route{ display:flex; align-items:center; gap:12px; padding:16px 20px; }
+  .route .c{ font-size:2.2rem; font-weight:900; line-height:1; }
+  .route .n{ font-size:0.78rem; opacity:0.6; font-weight:700; margin-top:4px; }
+  .route .to{ text-align:right; }
+  .route .mid{ flex:1; display:flex; align-items:center; gap:6px; opacity:0.45; }
+  .route .mid::before, .route .mid::after{ content:""; flex:1; border-top:2px dashed currentColor; }
+  .route .mid span{ transform:rotate(45deg); font-size:1.2rem; }
+  .HM .route .c{ color:#1d7fb4; } .TX .route .c{ color:var(--tx-green); }
+
+  .grid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:1px; background:#e9edf2; border-top:1px solid #e9edf2; }
+  .f{ background:white; padding:14px 16px; }
+  .f .v{ font-size:1.15rem; font-weight:800; margin-top:3px; }
+  .f.big .v{ font-size:1.8rem; }
+  .conf{ display:flex; justify-content:space-between; padding:12px 20px; font-family:'Courier New',monospace; font-size:0.8rem; font-weight:700; letter-spacing:1px; background:#f4f6f9; }
+
+  .links{ text-align:center; margin-top:22px; }
+  .links a{ color:white; opacity:0.75; font-weight:700; font-size:0.85rem; margin:0 8px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand"><span>&#9992;</span>M&amp;M AIR</div>
+  <div class="tag">GATE SCANNER</div>
+</div>
+<main id="out"></main>
+
+<script>
+  (function(){
+    var out = document.getElementById('out'), e = MMAir.esc;
+    var p = MMAir.decode(new URLSearchParams(location.search).get('p'));
+    var f = p && MMAir.findFlight(p.flight);
+    var links = '<div class="links"><a href="./">M&amp;M Air</a><a href="https://mamin-co.github.io/">Mamin</a></div>';
+
+    if (!p || !f || !p.name){
+      out.innerHTML = '<div class="status bad"><div class="ic">&times;</div><h1>NOT VALID</h1>'
+        + '<p>This isn&rsquo;t a real M&amp;M Air boarding pass.</p></div>' + links;
+      return;
+    }
+
+    var today = MMAir.todayISO(), board = MMAir.addMinutes(f.depart, -30);
+    var cls, icon, title, msg;
+    if (p.date < today){ cls = 'warn'; icon = '!'; title = 'FLIGHT DEPARTED'; msg = 'This pass was for ' + MMAir.prettyDate(p.date) + '.'; }
+    else if (p.date > today){ cls = 'ok'; icon = '&#10003;'; title = 'VALID PASS'; msg = 'See you on ' + MMAir.prettyDate(p.date) + '!'; }
+    else { cls = 'ok'; icon = '&#10003;'; title = 'CLEARED TO BOARD'; msg = 'Welcome aboard, ' + e(p.name.split(' ')[0]) + '!'; }
+
+    var A = AIRLINES[f.airline], cab = (CABINS[p.cabin] || CABINS.E).name;
+    out.innerHTML =
+      '<div class="status ' + cls + '"><div class="ic">' + icon + '</div><h1>' + title + '</h1><p>' + msg + '</p></div>'
+      + '<div class="card ' + f.airline + '">'
+      +   '<div class="card-head"><div class="al">' + A.name.toUpperCase() + '<small>' + cab + ' &middot; An M&amp;M Air airline</small></div><div class="fno">' + f.no + '</div></div>'
+      +   '<div class="who"><div class="l">Passenger</div><div class="v">' + e(p.name) + '</div></div>'
+      +   '<div class="route"><div><div class="c">MIMA</div><div class="n">Mamin Int\'l</div></div>'
+      +   '<div class="mid"><span>&#9992;</span></div>'
+      +   '<div class="to"><div class="c">' + f.code + '</div><div class="n">' + e(f.to) + '</div></div></div>'
+      +   '<div class="grid">'
+      +     '<div class="f big"><div class="l">Gate</div><div class="v">' + f.gate + '</div></div>'
+      +     '<div class="f big"><div class="l">Seat</div><div class="v">' + e(p.seat) + '</div></div>'
+      +     '<div class="f big"><div class="l">Group</div><div class="v">' + e(p.group) + '</div></div>'
+      +     '<div class="f"><div class="l">Date</div><div class="v">' + MMAir.prettyDate(p.date) + '</div></div>'
+      +     '<div class="f"><div class="l">Boarding</div><div class="v">' + MMAir.time12(board) + '</div></div>'
+      +     '<div class="f"><div class="l">Departs</div><div class="v">' + MMAir.time12(f.depart) + '</div></div>'
+      +   '</div>'
+      +   '<div class="conf"><span>CONF ' + e(p.conf) + '</span><span>' + cab.toUpperCase() + '</span></div>'
+      + '</div>' + links;
+    if (navigator.vibrate) try { navigator.vibrate(cls === 'ok' ? 120 : [80,60,80]); } catch(x){}
+  })();
+</script>
+</body>
+</html>
