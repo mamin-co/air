@@ -178,6 +178,11 @@
   .pm-title{ color:white; text-align:center; font-weight:800; font-size:1.3rem; margin-bottom:16px; }
   .pm-actions{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:18px; }
   .pm-actions button{ padding:12px 20px; border-radius:10px; border:none; font-family:inherit; font-weight:800; font-size:0.95rem; cursor:pointer; background:white; color:var(--mamin-blue-dark); }
+  .wallet-btn{ display:inline-flex; align-items:center; gap:10px; background:#000; color:white; text-decoration:none; padding:8px 18px 8px 14px;
+    border-radius:10px; font-weight:700; font-size:1.05rem; line-height:1.05; border:1px solid #555; }
+  .wallet-btn small{ display:block; font-size:0.66rem; font-weight:500; }
+  .wallet-btn .wb-ic{ flex-shrink:0; }
+  .wallet-btn:hover{ background:#222; }
   .pm-actions button.primary{ background:var(--mamin-pink); color:white; }
 
   .ticket{ display:flex; background:white; border-radius:18px; overflow:hidden; box-shadow:0 18px 40px rgba(0,0,0,0.35); color:var(--ink);
@@ -588,6 +593,7 @@
     <div class="pm-title">&#127881; You're booked! Here's your boarding pass.</div>
     <div id="passHolder"></div>
     <div class="pm-actions">
+      <a class="wallet-btn" id="pmWallet" href="#" target="_blank" rel="noopener"><svg class="wb-ic" width="30" height="24" viewBox="0 0 30 24" aria-hidden="true"><rect x="1" y="1" width="28" height="22" rx="4" fill="#2b2b2b" stroke="#888"/><rect x="4" y="4" width="22" height="5" rx="1.5" fill="#2E9CD6"/><rect x="4" y="7" width="22" height="5" rx="1.5" fill="#2FBF71"/><rect x="4" y="10" width="22" height="5" rx="1.5" fill="#FFB020"/><rect x="4" y="13" width="22" height="7" rx="1.5" fill="#FF5FA2"/></svg><span><small>Add to</small>Apple Wallet</span></a>
       <button type="button" class="primary" onclick="window.print()">&#128424; Print</button>
       <button type="button" id="pmTest">&#128241; Open scan page</button>
       <button type="button" onclick="closePass()">Done</button>
@@ -666,6 +672,7 @@
 
 <script>
   /* ================= BOOKING + BOARDING PASS ================= */
+  var WALLET_URL = 'https://mamin-wallet.macmellors.workers.dev/';   // Cloudflare Worker that makes Apple Wallet passes
   var bookState = {};   // per airline: { flight, date, cabin, pref }
 
   function renderBookers(){
@@ -784,6 +791,7 @@
     holder.innerHTML = ticketHTML(p);
     var url = MMAir.verifyUrl(p);
     MMAir.drawQR(holder.querySelector('.tk-qr'), url, 4);
+    document.getElementById('pmWallet').href = WALLET_URL + '?p=' + MMAir.encode(p);
     document.getElementById('pmTest').onclick = function(){ window.open(url, '_blank'); };
     document.getElementById('passModal').classList.add('open');
     document.body.style.overflow = 'hidden';
