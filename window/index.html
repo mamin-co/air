@@ -559,7 +559,7 @@
   function setShade(v, animate){
     shade = clamp(v, 0, 1);
     shadeEl.classList.toggle('anim', !!animate);
-    shadeEl.style.height = (shade * 100) + '%';
+    shadeEl.style.height = 'calc(2.6vmin + ' + (shade * 100) + '% - ' + (shade * 2.6) + 'vmin)';   // the handle always stays inside the window
   }
   function holeH(){ return document.getElementById('hole').getBoundingClientRect().height || H; }
   cv.addEventListener('pointerdown', function(e){
