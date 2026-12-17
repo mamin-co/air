@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Window Seat — M&amp;M Air</title>
+<link rel="icon" type="image/x-icon" href="../favicon.ico">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Window Seat">
+<script src="../flights.js"></script>
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body{ width:100%; height:100%; overflow:hidden; background:#0b1220; font-family:'Trebuchet MS','Segoe UI',Verdana,sans-serif;
+    -webkit-user-select:none; user-select:none; touch-action:manipulation; }
+  canvas{ position:fixed; inset:0; width:100%; height:100%; display:block; }
+
+  /* airplane window frame */
+  #frame{ position:fixed; inset:0; pointer-events:none; z-index:2; }
+  #frame .hole{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    border-radius:50% / 32%;
+    box-shadow:0 0 0 200vmax #e9e6df, inset 0 0 2.5vmin 1vmin rgba(0,0,0,.35), 0 0 0 1.4vmin #d6d2c8, 0 0 0 1.8vmin #c4bfb3;
+  }
+  #frame.off{ display:none; }
+
+  /* messages from the captain */
+  #pa{ position:fixed; left:50%; bottom:13%; transform:translateX(-50%); z-index:3; max-width:80%; text-align:center;
+    background:rgba(10,16,30,.62); color:#fff; padding:1.6vmin 3vmin; border-radius:2vmin; font-size:2.6vmin; line-height:1.35;
+    opacity:0; transition:opacity 1.2s; pointer-events:none; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+  #pa.show{ opacity:1; }
+  #pa small{ display:block; font-size:1.7vmin; letter-spacing:.3vmin; text-transform:uppercase; opacity:.7; margin-bottom:.6vmin; }
+
+  /* small bar that appears on tap */
+  #bar{ position:fixed; top:max(14px, env(safe-area-inset-top)); left:50%; transform:translate(-50%,-140%); z-index:5; display:flex; gap:8px;
+    background:rgba(10,16,30,.8); padding:8px; border-radius:14px; transition:transform .35s; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+  #bar.show{ transform:translate(-50%,0); }
+  #bar button{ background:rgba(255,255,255,.12); color:#fff; border:none; border-radius:10px; padding:10px 14px; font:700 14px 'Trebuchet MS',sans-serif; cursor:pointer; }
+  #bar .info{ color:#cfd8e8; font-size:13px; align-self:center; padding:0 8px; white-space:nowrap; }
+
+  /* start menu */
+  #menu{ position:fixed; inset:0; z-index:10; display:flex; align-items:center; justify-content:center; padding:24px;
+    background:radial-gradient(ellipse at top,#1e5aa8 0%,#123e78 45%,#0b1a33 100%); color:#fff; overflow-y:auto; }
+  #menu.hide{ display:none; }
+  .card{ width:100%; max-width:620px; }
+  .brand{ display:flex; align-items:center; gap:10px; font-weight:900; letter-spacing:3px; font-size:15px; opacity:.9; }
+  .brand span{ display:inline-block; transform:rotate(45deg); }
+  .card h1{ font-size:40px; margin:10px 0 6px; }
+  .card .lead{ opacity:.8; margin-bottom:22px; line-height:1.5; }
+  .seg{ display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  .seg button{ flex:1; min-width:120px; padding:14px 10px; border-radius:12px; border:2px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06);
+    color:#fff; font:700 15px 'Trebuchet MS',sans-serif; cursor:pointer; }
+  .seg button small{ display:block; font-weight:400; opacity:.7; font-size:12px; margin-top:3px; }
+  .seg button.on{ border-color:#ff5fa2; background:rgba(255,95,162,.18); }
+  .lbl{ font-size:12px; letter-spacing:2px; text-transform:uppercase; opacity:.6; font-weight:700; margin:6px 0 8px; }
+  .flights{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
+  .flights button{ text-align:left; padding:12px 14px; border-radius:12px; border:2px solid rgba(255,255,255,.15); background:rgba(255,255,255,.06);
+    color:#fff; font:15px 'Trebuchet MS',sans-serif; cursor:pointer; }
+  .flights button b{ font-family:'Courier New',monospace; margin-right:6px; }
+  .flights button small{ display:block; opacity:.65; font-size:12px; margin-top:3px; }
+  .flights button.on{ border-color:#2fbf71; background:rgba(47,191,113,.18); }
+  .toggles{ display:flex; gap:18px; flex-wrap:wrap; margin:4px 0 20px; }
+  .toggles label{ display:flex; align-items:center; gap:8px; font-size:15px; cursor:pointer; }
+  .toggles input{ width:20px; height:20px; accent-color:#ff5fa2; }
+  .go{ width:100%; padding:18px; border:none; border-radius:14px; background:linear-gradient(135deg,#ff5fa2,#e0437f); color:#fff;
+    font:900 20px 'Trebuchet MS',sans-serif; letter-spacing:1px; cursor:pointer; box-shadow:0 6px 0 rgba(0,0,0,.25); }
+  .go:active{ transform:translateY(3px); box-shadow:0 3px 0 rgba(0,0,0,.25); }
+  .tips{ font-size:13px; opacity:.6; margin-top:16px; line-height:1.6; }
+  .back{ display:inline-block; margin-top:12px; color:#ffd6e8; font-size:14px; }
+  @media (max-width:520px){ .flights{ grid-template-columns:1fr; } .card h1{ font-size:32px; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="frame"><div class="hole" id="hole"></div></div>
+<div id="pa"></div>
+<div id="bar">
+  <button type="button" id="bMenu">&#10005; Menu</button>
+  <button type="button" id="bSound">&#128266; Sound</button>
+  <button type="button" id="bFrame">&#9634; Frame</button>
+  <span class="info" id="bInfo"></span>
+</div>
+
+<div id="menu">
+  <div class="card">
+    <div class="brand"><span>&#9992;</span>M&amp;M AIR</div>
+    <h1>Window Seat</h1>
+    <p class="lead">A view out of an airplane window. Put the iPad in a window frame and enjoy the flight.</p>
+
+    <div class="lbl">Mode</div>
+    <div class="seg" id="mode">
+      <button type="button" data-v="cruise" class="on">Endless cruise<small>Clouds forever</small></button>
+      <button type="button" data-v="route">Fly a route<small>Taxi, takeoff &amp; landing</small></button>
+    </div>
+
+    <div id="routeOpts" style="display:none">
+      <div class="lbl">Flight</div>
+      <div class="flights" id="flights"></div>
+      <div class="lbl">Flight length</div>
+      <div class="seg" id="speed">
+        <button type="button" data-v="3">3 min<small>Quick</small></button>
+        <button type="button" data-v="10" class="on">10 min<small>Medium</small></button>
+        <button type="button" data-v="real" id="realBtn">Real<small></small></button>
+      </div>
+    </div>
+
+    <div class="lbl">Options</div>
+    <div class="toggles">
+      <label><input type="checkbox" id="oSound" checked> Engine sound</label>
+      <label><input type="checkbox" id="oFrame" checked> Window frame</label>
+      <label><input type="checkbox" id="oPA" checked> Captain messages</label>
+    </div>
+
+    <button type="button" class="go" id="go">Start &#9992;</button>
+    <div class="tips">Tip: on iPad, tap Share &rarr; <b>Add to Home Screen</b> and open it from there to fill the whole screen.
+      Turn on <b>Guided Access</b> to lock it, and set <b>Auto-Lock</b> to Never. Tap the screen during the flight for the menu.</div>
+    <a class="back" href="../">&larr; Back to M&amp;M Air</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ================== settings & menu ================== */
+  var opts = { mode:'cruise', flight:FLIGHTS[0].no, speed:'10', sound:true, frame:true, pa:true };
+  try { Object.assign(opts, JSON.parse(localStorage.getItem('mmair_window') || '{}')); } catch(e){}
+  function saveOpts(){ try { localStorage.setItem('mmair_window', JSON.stringify(opts)); } catch(e){} }
+
+  var flightsBox = document.getElementById('flights');
+  FLIGHTS.forEach(function(f){
+    var b = document.createElement('button'); b.type = 'button'; b.dataset.v = f.no;
+    b.innerHTML = '<b>' + f.no + '</b>MIMA &rarr; ' + f.to + '<small>' + AIRLINES[f.airline].name + ' &middot; ' + Math.floor(f.minutes/60) + 'h ' + (f.minutes%60) + 'm</small>';
+    flightsBox.appendChild(b);
+  });
+  function segment(id, key, after){
+    var box = document.getElementById(id);
+    function paint(){ Array.prototype.forEach.call(box.children, function(b){ b.classList.toggle('on', b.dataset.v === opts[key]); }); }
+    box.addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; opts[key] = b.dataset.v; paint(); if (after) after(); });
+    paint();
+  }
+  function routeUI(){
+    document.getElementById('routeOpts').style.display = opts.mode === 'route' ? 'block' : 'none';
+    var f = MMAir.findFlight(opts.flight) || FLIGHTS[0];
+    document.querySelector('#realBtn small').textContent = Math.floor(f.minutes/60) + 'h ' + (f.minutes%60) + 'm';
+  }
+  segment('mode', 'mode', routeUI); segment('flights', 'flight', routeUI); segment('speed', 'speed'); routeUI();
+  [['oSound','sound'],['oFrame','frame'],['oPA','pa']].forEach(function(p){
+    var el = document.getElementById(p[0]); el.checked = !!opts[p[1]];
+    el.addEventListener('change', function(){ opts[p[1]] = el.checked; });
+  });
+
+  /* ================== canvas ================== */
+  var cv = document.getElementById('c'), ctx = cv.getContext('2d'), W = 0, H = 0, DPR = 1;
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var hole = document.getElementById('hole');
+    var hw = Math.min(W * 0.86, H * 0.62), hh = Math.min(H * 0.86, hw * 1.45);
+    if (W > H){ hh = H * 0.86; hw = Math.min(W * 0.86, hh * 0.72); }
+    hole.style.width = hw + 'px'; hole.style.height = hh + 'px';
+    makeStars();
+  }
+  window.addEventListener('resize', resize);
+
+  /* ================== helpers ================== */
+  function lerp(a, b, t){ return a + (b - a) * t; }
+  function clamp(x, a, b){ return Math.max(a, Math.min(b, x)); }
+  function smooth(t){ t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+  function mix(c1, c2, t){ return [lerp(c1[0],c2[0],t), lerp(c1[1],c2[1],t), lerp(c1[2],c2[2],t)]; }
+  function rgb(c, a){ return 'rgba(' + (c[0]|0) + ',' + (c[1]|0) + ',' + (c[2]|0) + ',' + (a == null ? 1 : a) + ')'; }
+  function rand(a, b){ return a + Math.random() * (b - a); }
+  function logRand(a, b){ return Math.exp(rand(Math.log(a), Math.log(b))); }
+
+  /* ================== time of day → colours ================== */
+  // key colours: [hour, skyTop, skyHorizon, ground, cloudLight, cloudShade]
+  var KEYS = [
+    [0,   [6,10,24],   [18,26,52],   [8,10,14],    [70,80,105],  [30,36,55]],
+    [5,   [10,16,40],  [40,46,80],   [12,14,18],   [80,86,115],  [35,40,62]],
+    [6.3, [40,70,130], [250,150,110],[50,48,42],   [255,190,170],[150,110,130]],
+    [8,   [40,110,210],[170,210,240],[88,110,70],  [255,255,255],[200,210,225]],
+    [16,  [35,105,205],[175,210,240],[90,110,70],  [255,255,255],[195,205,222]],
+    [18,  [50,80,150], [255,150,90], [70,60,45],   [255,195,160],[170,110,120]],
+    [19.3,[20,28,66],  [120,70,100], [25,24,26],   [150,110,140],[60,50,80]],
+    [20.5,[8,12,30],   [22,30,60],   [8,10,14],    [75,82,110],  [32,38,58]],
+    [24,  [6,10,24],   [18,26,52],   [8,10,14],    [70,80,105],  [30,36,55]]
+  ];
+  function palette(h){
+    for (var i = 0; i < KEYS.length - 1; i++){
+      if (h >= KEYS[i][0] && h <= KEYS[i+1][0]){
+        var t = smooth((h - KEYS[i][0]) / (KEYS[i+1][0] - KEYS[i][0])), o = {};
+        ['top','hor','ground','cl','cs'].forEach(function(k, j){ o[k] = mix(KEYS[i][j+1], KEYS[i+1][j+1], t); });
+        return o;
+      }
+    }
+  }
+  function hourNow(){ var d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; }
+  function nightAmount(h){ return h < 5.5 || h > 20 ? 1 : h < 7 ? 1 - smooth((h - 5.5) / 1.5) : h > 18.5 ? smooth((h - 18.5) / 1.5) : 0; }
+
+  /* ================== cloud sprites (re-tinted for the time of day) ================== */
+  var sprites = [], spriteHour = -1;
+  function makeSprites(pal){
+    sprites = [];
+    for (var s = 0; s < 6; s++){
+      var c = document.createElement('canvas'); c.width = 320; c.height = 150;
+      var g = c.getContext('2d'), puffs = 45 + (Math.random() * 25 | 0);
+      for (var i = 0; i < puffs; i++){
+        var x = 40 + Math.random() * 240, spread = 1 - Math.abs(x - 160) / 130;
+        var y = 95 - Math.random() * 50 * spread, r = 14 + Math.random() * 30 * (0.5 + spread);
+        var gr = g.createRadialGradient(x, y - r * 0.35, r * 0.05, x, y, r);
+        gr.addColorStop(0, rgb(pal.cl, 0.55)); gr.addColorStop(0.55, rgb(mix(pal.cl, pal.cs, 0.4), 0.35)); gr.addColorStop(1, rgb(pal.cs, 0));
+        g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      }
+      sprites.push(c);
+    }
+  }
+
+  /* ================== stars ================== */
+  var stars = [];
+  function makeStars(){ stars = []; for (var i = 0; i < 160; i++) stars.push([Math.random() * W, Math.random() * H, Math.random() * 1.3 + 0.3, Math.random() * 6]); }
+
+  /* ================== world ================== */
+  // distances in km, speeds in km/s. The camera is the window; things farther away move slower.
+  var state = { alt:10, speed:0.24, pitch:0, phase:'cruise', elapsed:0, total:0 };
+  var ground = [], clouds = [], layers = [];
+  function makeLayers(){
+    layers = [
+      { h: rand(0.9, 1.8), thick: 0.5, n: 90, size:[2, 6],   cover: rand(0.55, 1) },   // puffy clouds
+      { h: rand(3.5, 5.5), thick: 0.4, n: 14, size:[2, 4],     cover: rand(0, 1) },      // scattered middle clouds
+      { h: rand(11, 12),   thick: 0.3, n: 10, size:[4, 8],     cover: rand(0.2, 1) }     // high thin clouds
+    ];
+  }
+  function newGround(x){
+    var night = nightAmount(hourNow());
+    var d = logRand(0.02, 260), type;
+    if (d < 0.6){ d = Math.max(d, 0.14); type = Math.random() < 0.75 ? 'tree' : 'shed'; }
+    else type = Math.random() < 0.1 ? 'lake' : 'field';
+    return { x: x, d: d, type: type, w: type === 'field' ? rand(0.25, 1.4) : type === 'lake' ? rand(0.5, 2.5) : rand(0.006, 0.02),
+      shade: rand(-0.18, 0.18), lights: night > 0.3 && Math.random() < 0.35, seed: Math.random() };
+  }
+  function newCloud(x, L){
+    return { x: x, d: logRand(0.6, 220), L: L, hOff: rand(0, L.thick), w: rand(L.size[0], L.size[1]), s: sprites.length ? (Math.random() * sprites.length | 0) : 0 };
+  }
+  function populate(){
+    ground = []; clouds = [];
+    for (var i = 0; i < 420; i++) ground.push(newGround(rand(-1.2, 1.2)));
+    layers.forEach(function(L){ var n = Math.round(L.n * L.cover); for (var i = 0; i < n * 2; i++) clouds.push(newCloud(rand(-1.2, 1.2), L)); });
+  }
+
+  /* screen position of something at height h (km) and distance d (km) */
+  function F(){ return H * 1.05; }
+
+  /* ================== flight plan ================== */
+  var PHASES = [], flight = null;
+  function buildPlan(){
+    flight = MMAir.findFlight(opts.flight) || FLIGHTS[0];
+    var D = opts.speed === 'real' ? flight.minutes * 60 : (+opts.speed) * 60;
+    var taxi = clamp(D * 0.07, 15, 150), roll = clamp(D * 0.025, 9, 35), climb = D * 0.17, descent = D * 0.17, land = clamp(D * 0.02, 8, 25), taxiIn = clamp(D * 0.05, 12, 90);
+    var cruise = Math.max(20, D - taxi - roll - climb - descent - land - taxiIn);
+    PHASES = [['taxi', taxi], ['roll', roll], ['climb', climb], ['cruise', cruise], ['descent', descent], ['land', land], ['taxiIn', taxiIn], ['arrived', 1e9]];
+    state.total = taxi + roll + climb + cruise + descent + land + taxiIn;
+  }
+  function phaseAt(t){ var a = 0; for (var i = 0; i < PHASES.length; i++){ if (t < a + PHASES[i][1]) return { name: PHASES[i][0], p: (t - a) / PHASES[i][1], i: i }; a += PHASES[i][1]; } return { name:'arrived', p:0, i:PHASES.length - 1 }; }
+
+  var CRUISE_ALT = 10.5, saidPhase = '';
+  function updateFlight(dt){
+    if (opts.mode !== 'route'){ state.phase = 'cruise'; state.alt = CRUISE_ALT + Math.sin(Date.now() / 60000) * 0.2; state.speed = 0.24; state.pitch = 0; return; }
+    state.elapsed += dt;
+    var ph = phaseAt(state.elapsed), p = ph.p;
+    state.phase = ph.name;
+    switch (ph.name){
+      case 'taxi':    state.alt = 0.0025; state.speed = 0.006 + 0.003 * Math.sin(p * 9); state.pitch = 0; break;
+      case 'roll':    state.alt = 0.0025; state.speed = lerp(0.008, 0.075, smooth(p)); state.pitch = p > 0.8 ? lerp(0, 7, (p - 0.8) / 0.2) : 0; break;
+      case 'climb':   state.alt = 0.0025 + CRUISE_ALT * Math.pow(smooth(p), 1.35); state.speed = lerp(0.075, 0.24, smooth(p)); state.pitch = lerp(7, 0, smooth(p)); break;
+      case 'cruise':  state.alt = CRUISE_ALT; state.speed = 0.24; state.pitch = 0; break;
+      case 'descent': state.alt = 0.0025 + 0.06 + (CRUISE_ALT - 0.06) * Math.pow(1 - smooth(p), 1.25); state.speed = lerp(0.24, 0.075, smooth(p)); state.pitch = -2.2 * Math.sin(p * Math.PI); break;
+      case 'land':    state.alt = 0.0025 + 0.06 * Math.pow(1 - p, 1.6); state.speed = lerp(0.07, 0.012, smooth(p)); state.pitch = p < 0.55 ? lerp(0, 3, p / 0.55) : lerp(3, 0, (p - 0.55) / 0.45);
+                      if (p > 0.55 && p < 0.6) shake = 1; break;
+      case 'taxiIn':  state.alt = 0.0025; state.speed = 0.007; state.pitch = 0; break;
+      case 'arrived': state.alt = 0.0025; state.speed = 0; state.pitch = 0; break;
+    }
+    if (ph.name !== saidPhase){
+      saidPhase = ph.name;
+      var who = AIRLINES[flight.airline].name;
+      var msg = {
+        taxi:    ['Welcome aboard', 'Welcome aboard ' + who + ' flight ' + flight.no + ' to ' + flight.to + '. Please fasten your seatbelt.'],
+        roll:    ['Flight deck', 'Flight attendants, prepare for takeoff.'],
+        cruise:  ['From the captain', 'We\u2019ve reached our cruising altitude. Sit back and enjoy the view!'],
+        descent: ['From the captain', 'We\u2019re starting our descent into ' + flight.to + '. Please return to your seat.'],
+        land:    ['Flight deck', 'Flight attendants, prepare for landing.'],
+        taxiIn:  ['Welcome to ' + flight.to, 'Welcome to ' + flight.to + '! Local time is ' + new Date().toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }) + '. Thank you for flying ' + who + '.'],
+        arrived: ['Thank you', 'You have arrived. Tap the screen and choose Menu to fly again.']
+      }[ph.name];
+      if (msg){ say(msg[0], msg[1]); if (ph.name === 'cruise' || ph.name === 'descent' || ph.name === 'taxi') chime(); }
+    }
+  }
+
+  /* ================== drawing ================== */
+  var shake = 0, wobble = { x:0, y:0, r:0 }, t0 = performance.now();
+  function draw(dt){
+    var h = hourNow(), pal = palette(h), night = nightAmount(h);
+    if (Math.abs(h - spriteHour) > 0.05 || !sprites.length){ makeSprites(pal); spriteHour = h; }
+
+    var f = F(), cam = state.alt, v = state.speed;
+    var horizonDrop = clamp(Math.log(1 + cam * 3) / Math.log(1 + CRUISE_ALT * 3), 0, 1);
+    var hy = H * lerp(0.47, 0.58, horizonDrop);                 // horizon goes a little lower as we climb
+
+    // gentle turbulence (more near the ground and in clouds)
+    var now = performance.now() / 1000;
+    var turb = (cam < 0.01 ? 0.6 : 0.35) + shake * 6;
+    wobble.x = (Math.sin(now * 1.7) + Math.sin(now * 3.1 + 1) * 0.5) * 0.6 * turb;
+    wobble.y = (Math.sin(now * 2.3 + 2) + Math.sin(now * 5.3) * 0.4) * 0.9 * turb + (cam < 0.01 && v > 0.001 ? Math.sin(now * 23) * 0.35 * (v / 0.075) : 0);
+    shake = Math.max(0, shake - dt * 1.5);
+
+    ctx.save();
+    ctx.translate(W / 2 + wobble.x, H / 2 + wobble.y);
+    ctx.rotate(-state.pitch * Math.PI / 180);
+    ctx.translate(-W / 2, -H / 2);
+    var big = Math.max(W, H) * 0.9;   // overdraw so rotating never shows edges
+
+    // ---- sky ----
+    var topCol = mix(pal.top, [pal.top[0] * 0.55, pal.top[1] * 0.6, pal.top[2] * 0.85], horizonDrop * (1 - night * 0.5));
+    var sg = ctx.createLinearGradient(0, -big * 0.3, 0, hy);
+    sg.addColorStop(0, rgb(topCol)); sg.addColorStop(0.75, rgb(mix(topCol, pal.hor, 0.55))); sg.addColorStop(1, rgb(pal.hor));
+    ctx.fillStyle = sg; ctx.fillRect(-big, -big, W + big * 2, hy + big);
+
+    // stars
+    if (night > 0.05){
+      ctx.fillStyle = '#fff';
+      for (var i = 0; i < stars.length; i++){
+        var s = stars[i]; if (s[1] > hy - 10) continue;
+        ctx.globalAlpha = night * (0.45 + 0.55 * Math.abs(Math.sin(now * 0.7 + s[3]))) * clamp((hy - s[1]) / (H * 0.25), 0, 1);
+        ctx.fillRect(s[0], s[1], s[2], s[2]);
+      }
+      ctx.globalAlpha = 1;
+    }
+    // sun / moon glow
+    var sunUp = Math.sin((h - 6) / 12 * Math.PI);    // 1 at noon, 0 at 6am/6pm
+    var sx = W * 0.72, sy = hy - Math.max(-0.15, sunUp) * H * 0.9;
+    if (sunUp > -0.2 && sy < hy + 40){
+      var glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * 0.45);
+      var warm = 1 - clamp(sunUp * 3, 0, 1);
+      glow.addColorStop(0, rgb(mix([255,250,230], [255,180,110], warm), 0.95));
+      glow.addColorStop(0.08, rgb(mix([255,245,215], [255,160,100], warm), 0.55));
+      glow.addColorStop(1, 'rgba(255,200,150,0)');
+      ctx.fillStyle = glow; ctx.fillRect(sx - H * 0.45, sy - H * 0.45, H * 0.9, H * 0.9);
+    } else if (night > 0.6){
+      ctx.fillStyle = 'rgba(240,240,225,0.9)'; ctx.beginPath(); ctx.arc(W * 0.25, hy - H * 0.33, H * 0.025, 0, Math.PI * 2); ctx.fill();
+      var mg = ctx.createRadialGradient(W * 0.25, hy - H * 0.33, 0, W * 0.25, hy - H * 0.33, H * 0.12);
+      mg.addColorStop(0, 'rgba(220,225,255,0.25)'); mg.addColorStop(1, 'rgba(220,225,255,0)'); ctx.fillStyle = mg; ctx.fillRect(0, 0, W, H);
+    }
+
+    // ---- ground ----
+    var gg = ctx.createLinearGradient(0, hy, 0, H + big);
+    gg.addColorStop(0, rgb(mix(pal.ground, pal.hor, 0.65))); gg.addColorStop(0.15, rgb(pal.ground)); gg.addColorStop(1, rgb(mix(pal.ground, [0,0,0], 0.25)));
+    ctx.fillStyle = gg; ctx.fillRect(-big, hy, W + big * 2, H - hy + big);
+
+    // ground things, far to near
+    var dMin = f * cam / (H + big * 0.5 - hy), respawned = 0;
+    for (var j = 0; j < ground.length; j++){
+      var g = ground[j];
+      g.x -= (v * dt) / g.d * f / W;       // move left (in screen widths)
+      if (g.x < -0.6 - (f * g.w / g.d) / W){ ground[j] = newGround(1.15 + Math.random() * 0.3); continue; }
+      if (g.d < dMin){ if (respawned++ < 6){ var nd = logRand(Math.max(dMin * 1.05, 0.14), 260); g.d = nd; g.x = rand(-0.2, 1.2); g.type = nd < 0.6 ? (Math.random() < 0.75 ? 'tree' : 'shed') : (Math.random() < 0.1 ? 'lake' : 'field'); g.w = g.type === 'field' ? rand(0.25, 1.4) : g.type === 'lake' ? rand(0.5, 2.5) : rand(0.006, 0.02); } continue; }
+      var y = hy + f * cam / g.d, px = g.x * W;
+      if (y > H + big * 0.4) continue;
+      var near = clamp(1 - Math.log(g.d) / Math.log(260), 0, 1);
+      if (g.type === 'field' || g.type === 'lake'){
+        var ww = f * g.w / g.d, hh = Math.max(1, f * cam * (1 / g.d - 1 / (g.d + g.w * 0.7)));
+        if (ww < 1.5) continue;
+        var FIELD = [[118,140,78],[150,150,90],[88,112,60],[60,86,48],[160,140,100],[100,128,72],[48,70,42]];
+        var col = g.type === 'lake' ? mix(mix(pal.hor, [40,70,110], 0.6), pal.ground, night * 0.6)
+                                    : mix(FIELD[(g.seed * FIELD.length) | 0], pal.ground, 0.35 + night * 0.6);
+        ctx.fillStyle = rgb(col, 0.9);
+        ctx.beginPath(); ctx.moveTo(px, y); ctx.lineTo(px + ww, y); ctx.lineTo(px + ww * 1.06, y + hh); ctx.lineTo(px + ww * 0.06, y + hh); ctx.fill();
+        if (g.lights && night > 0.3){
+          ctx.fillStyle = 'rgba(255,205,120,' + (0.85 * night) + ')';
+          for (var k = 0; k < 7; k++){
+            var lx = px + ww * ((g.seed * 37 + k * 0.137) % 1), ly = y + hh * ((g.seed * 53 + k * 0.29) % 1);
+            ctx.fillRect(lx, ly, Math.max(1, 2.2 * near), Math.max(1, 2.2 * near));
+          }
+        }
+      } else if (cam < 0.4){
+        var sz = f * g.w / g.d; if (sz < 0.8 || sz > H * 0.06) continue;
+        if (g.type === 'tree'){
+          ctx.fillStyle = rgb(mix([28,55,30], pal.ground, 0.3 + night * 0.5));
+          ctx.beginPath(); ctx.ellipse(px, y - sz * 0.5, sz * 0.45, sz * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = rgb(mix([150,145,140], pal.ground, 0.35 + night * 0.5));
+          ctx.fillRect(px - sz * 0.6, y - sz * 0.8, sz * 1.2, sz * 0.8);
+          if (night > 0.3){ ctx.fillStyle = 'rgba(255,210,130,0.9)'; ctx.fillRect(px - sz * 0.2, y - sz * 0.55, sz * 0.15, sz * 0.15); }
+        }
+      }
+    }
+
+    // runway when on (or near) the ground
+    if (cam < 0.08){
+      var near1 = 0.035, near2 = 0.085;
+      var y1 = hy + f * cam / near2, y2 = hy + f * cam / near1;
+      if (y1 < H + big){
+        ctx.fillStyle = rgb(mix([62,64,68], [20,20,24], night)); ctx.fillRect(-big, y1, W + big * 2, y2 - y1);
+        var mid = (near1 + near2) / 2, ym = hy + f * cam / mid;
+        runwayOffset = (runwayOffset + v * dt) % 0.06;
+        ctx.fillStyle = night > 0.3 ? 'rgba(255,255,240,0.6)' : 'rgba(240,240,230,0.85)';
+        for (var q = -2; q < 60; q++){
+          var wx = (q * 0.06 - runwayOffset) * f / mid; if (wx > W + big) break;
+          ctx.fillRect(wx, ym - 1, 0.03 * f / mid, Math.max(1.5, (y2 - y1) * 0.06));
+        }
+        // edge lights
+        [near1, near2].forEach(function(nd){
+          var yy = hy + f * cam / nd;
+          for (var q = -2; q < 120; q++){
+            var lx = (q * 0.03 - (runwayOffset % 0.03)) * f / nd; if (lx > W + big) break;
+            ctx.fillStyle = nd === near2 ? 'rgba(255,240,200,' + (0.5 + night * 0.5) + ')' : 'rgba(120,170,255,' + (0.5 + night * 0.5) + ')';
+            ctx.beginPath(); ctx.arc(lx, yy, Math.max(1.2, 5 * near1 / nd), 0, Math.PI * 2); ctx.fill();
+          }
+        });
+      }
+    }
+
+    // haze near the horizon
+    var hz = ctx.createLinearGradient(0, hy - 2, 0, hy + H * 0.18);
+    hz.addColorStop(0, rgb(pal.hor, 0.95)); hz.addColorStop(1, rgb(pal.hor, 0));
+    ctx.fillStyle = hz; ctx.fillRect(-big, hy - 2, W + big * 2, H * 0.18 + 2);
+
+    // ---- clouds ----
+    clouds.sort(function(a, b){ return b.d - a.d; });
+    var inCloud = 0;
+    for (var c = 0; c < clouds.length; c++){
+      var cl = clouds[c], L = cl.L, chh = L.h + cl.hOff;
+      cl.x -= (v * dt + 0.004 * dt) / cl.d * f / W;
+      var cw = f * cl.w / cl.d;
+      if (cl.x * W + cw < -W * 0.6){ clouds[c] = newCloud(1.1 + Math.random() * 0.4, L); continue; }
+      if (cw > W * 2.5) continue;
+      var cy = hy + f * (cam - chh) / cl.d;
+      var chgt = cw * (L.h > 9 ? 0.12 : 0.45);
+      if (cy - chgt > H + big * 0.3 || cy + chgt < -big * 0.3) continue;
+      var fade = clamp((cl.d - 0.6) / 1.5, 0, 1) * clamp((240 - cl.d) / 60, 0, 1);
+      ctx.globalAlpha = fade * (L.h > 9 ? 0.22 : 0.95);
+      ctx.drawImage(sprites[cl.s], cl.x * W, cy - chgt * 0.7, cw, chgt);
+    }
+    ctx.globalAlpha = 1;
+    layers.forEach(function(L){
+      if (L.h > 9) return;
+      var depth = Math.min(cam - L.h, L.h + L.thick - cam);
+      if (depth > -0.15) inCloud = Math.max(inCloud, clamp((depth + 0.15) / 0.25, 0, 1) * L.cover);
+    });
+    ctx.restore();
+
+    // flying through a cloud
+    if (inCloud > 0.01){
+      var fl = 0.75 + 0.25 * Math.sin(now * 2.7) * Math.sin(now * 1.3);
+      ctx.fillStyle = rgb(mix(pal.cl, pal.cs, 0.25), clamp(inCloud * fl, 0, 0.93));
+      ctx.fillRect(0, 0, W, H);
+    }
+
+  }
+  var runwayOffset = 0;
+
+  /* ================== captain messages ================== */
+  var paTimer;
+  function say(title, text){
+    if (!opts.pa) return;
+    var el = document.getElementById('pa');
+    el.innerHTML = '<small>' + MMAir.esc(title) + '</small>' + MMAir.esc(text);
+    el.classList.add('show'); clearTimeout(paTimer);
+    paTimer = setTimeout(function(){ el.classList.remove('show'); }, 9000);
+  }
+
+  /* ================== sound ================== */
+  var AC = null, master = null, hum = null, humFilter = null;
+  function startAudio(){
+    if (AC) return;
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      master = AC.createGain(); master.gain.value = opts.sound ? 1 : 0; master.connect(AC.destination);
+      var len = AC.sampleRate * 4, buf = AC.createBuffer(1, len, AC.sampleRate), data = buf.getChannelData(0), last = 0;
+      for (var i = 0; i < len; i++){ var w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; data[i] = last * 3.2; }   // brown noise
+      var src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+      humFilter = AC.createBiquadFilter(); humFilter.type = 'lowpass'; humFilter.frequency.value = 380;
+      hum = AC.createGain(); hum.gain.value = 0.0;
+      src.connect(humFilter); humFilter.connect(hum); hum.connect(master); src.start();
+    } catch(e){ AC = null; }
+  }
+  function updateAudio(){
+    if (!AC || !hum) return;
+    var target = state.phase === 'arrived' ? 0.04 : (state.alt < 0.01 ? 0.12 + state.speed * 4 : 0.22);
+    if (state.phase === 'roll' || state.phase === 'climb') target = 0.32;
+    hum.gain.setTargetAtTime(target, AC.currentTime, 1.2);
+    humFilter.frequency.setTargetAtTime(state.phase === 'roll' || state.phase === 'climb' ? 520 : 380, AC.currentTime, 1.5);
+  }
+  function chime(){
+    if (!AC || !opts.sound) return;
+    [[784, 0], [622, 0.55]].forEach(function(n){
+      var o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = n[0];
+      g.gain.setValueAtTime(0, AC.currentTime + n[1]); g.gain.linearRampToValueAtTime(0.18, AC.currentTime + n[1] + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + n[1] + 1.6);
+      o.connect(g); g.connect(master); o.start(AC.currentTime + n[1]); o.stop(AC.currentTime + n[1] + 1.7);
+    });
+  }
+
+  /* ================== run ================== */
+  var running = false, last = 0;
+  function loop(ts){
+    if (!running) return;
+    var dt = Math.min(0.1, (ts - (last || ts)) / 1000); last = ts;
+    updateFlight(dt); updateAudio(); draw(dt);
+    if (opts.mode === 'route' && flight){
+      var left = Math.max(0, state.total - state.elapsed);
+      document.getElementById('bInfo').textContent = flight.no + ' to ' + flight.to + ' \u00B7 ' + (state.phase === 'arrived' ? 'Arrived' : Math.ceil(left / 60) + ' min left');
+    } else document.getElementById('bInfo').textContent = 'Cruising at 35,000 ft';
+    requestAnimationFrame(loop);
+  }
+  function applyFrame(){ document.getElementById('frame').classList.toggle('off', !opts.frame); }
+
+  function start(){
+    saveOpts();
+    document.getElementById('menu').classList.add('hide');
+    applyFrame();
+    makeLayers(); sprites = []; spriteHour = -1;
+    makeSprites(palette(hourNow()));
+    if (opts.mode === 'route'){ buildPlan(); state.elapsed = 0; saidPhase = ''; } else { flight = null; state.alt = CRUISE_ALT; }
+    updateFlight(0);
+    populate();
+    startAudio(); if (AC && AC.state === 'suspended') AC.resume();
+    if (master) master.gain.value = opts.sound ? 1 : 0;
+    stayAwake();
+    var d = document.documentElement;
+    try { if (d.requestFullscreen) d.requestFullscreen().catch(function(){}); else if (d.webkitRequestFullscreen) d.webkitRequestFullscreen(); } catch(e){}
+    if (opts.mode !== 'route') say('M&M Air', 'Sit back, relax and enjoy the view.');
+    running = true; last = 0; requestAnimationFrame(loop);
+  }
+  function stop(){
+    running = false; document.getElementById('menu').classList.remove('hide');
+    if (hum && AC) hum.gain.setTargetAtTime(0, AC.currentTime, 0.3);
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch(e){}
+  }
+
+  document.getElementById('go').addEventListener('click', start);
+
+  // tap the screen for the little menu bar
+  var barTimer;
+  function showBar(){ var b = document.getElementById('bar'); b.classList.add('show'); clearTimeout(barTimer); barTimer = setTimeout(function(){ b.classList.remove('show'); }, 4000); }
+  cv.addEventListener('click', showBar);
+  document.getElementById('bMenu').addEventListener('click', function(){ document.getElementById('bar').classList.remove('show'); stop(); });
+  document.getElementById('bSound').addEventListener('click', function(){
+    opts.sound = !opts.sound; saveOpts(); document.getElementById('oSound').checked = opts.sound;
+    startAudio(); if (AC && AC.state === 'suspended') AC.resume(); if (master) master.gain.value = opts.sound ? 1 : 0;
+    this.innerHTML = opts.sound ? '&#128266; Sound' : '&#128263; Muted'; showBar();
+  });
+  document.getElementById('bFrame').addEventListener('click', function(){ opts.frame = !opts.frame; saveOpts(); document.getElementById('oFrame').checked = opts.frame; applyFrame(); showBar(); });
+
+  function stayAwake(){ try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function(){}); } catch(e){} }
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && running) stayAwake(); });
+
+  window._mmWindow = { state: state, opts: opts };   // handy for testing
+  resize();
+  // draw a still view behind the menu
+  makeLayers(); makeSprites(palette(hourNow())); populate(); draw(0);
+})();
+</script>
+</body>
+</html>
