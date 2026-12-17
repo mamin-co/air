@@ -97,6 +97,7 @@
     clip-path:polygon(0 0,100% 0,100% 100%,10px 100%,0 70%);
     transition:transform .15s ease, background .15s ease;
   }
+  a.tab{ text-decoration:none; display:inline-block; }
   .tab:hover{ background:rgba(255,255,255,0.22); transform:translateY(-2px); }
   .tab.active{ background:var(--paper); color:var(--mamin-blue-dark); }
   .tab.active.airport{ color:var(--mamin-blue-dark); }
@@ -435,6 +436,7 @@
   <button class="tab hawaimin" data-page="hawaimin" onclick="showPage('hawaimin',this)">Hawaimin</button>
   <button class="tab teximac" data-page="teximac" onclick="showPage('teximac',this)">Teximac</button>
   <button class="tab contact" id="contactTab" data-page="contact" onclick="showPage('contact',this)">Contact Us</button>
+  <a class="tab owner-only" id="windowTab" href="window/" style="display:none">&#129695; Window Seat</a>
   <button class="tab account" id="acctTab" data-page="account" onclick="showPage('account',this)">Sign In</button>
 </nav>
 
@@ -659,6 +661,7 @@
     document.getElementById('acctInfo').style.display = u ? 'block' : 'none';
     document.getElementById('contactTab').style.display = u ? '' : 'none';
     document.querySelectorAll('.members-only').forEach(function(el){ el.style.display = u ? '' : 'none'; });
+    document.getElementById('windowTab').style.display = (u && u.role === 'owner') ? '' : 'none';
     if (!u && document.getElementById('contact').classList.contains('visible')) showPage('home', document.querySelector('.tab[data-page=home]'));
     if (u){
       document.getElementById('acctWho').textContent = u.name;
