@@ -25,7 +25,17 @@
     border-radius:50% / 32%;
     box-shadow:0 0 0 200vmax #e9e6df, inset 0 0 2.5vmin 1vmin rgba(0,0,0,.35), 0 0 0 1.4vmin #d6d2c8, 0 0 0 1.8vmin #c4bfb3;
   }
-  #frame.off{ display:none; }
+  #frame .hole{ overflow:hidden; }
+  #frame.off .hole{ left:0; top:0; transform:none; width:100% !important; height:100% !important; border-radius:0; box-shadow:none; }
+  #shade{ position:absolute; left:0; right:0; top:0; height:0; will-change:height;
+    background:repeating-linear-gradient(180deg,#f1efe9 0,#f1efe9 1.6vmin,#e6e3dc 1.6vmin,#e6e3dc 1.75vmin);
+    box-shadow:inset 0 -.4vmin .6vmin rgba(0,0,0,.08), 0 .6vmin 1.4vmin rgba(0,0,0,.28); }
+  #shade.anim{ transition:height .45s cubic-bezier(.2,.8,.2,1); }
+  #shade::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:2.6vmin;
+    background:linear-gradient(180deg,#dcd8cf,#c9c4b8); border-top:1px solid rgba(0,0,0,.08); }
+  #shade::before{ content:""; position:absolute; left:50%; bottom:.8vmin; width:12vmin; height:1vmin; margin-left:-6vmin; border-radius:1vmin;
+    background:#b3ad9f; z-index:1; }
+  canvas{ touch-action:none; }
 
   /* messages from the captain */
   #pa{ position:fixed; left:50%; bottom:13%; transform:translateX(-50%); z-index:3; max-width:80%; text-align:center;
@@ -75,7 +85,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="frame"><div class="hole" id="hole"></div></div>
+<div id="frame"><div class="hole" id="hole"><div id="shade"></div></div></div>
 <div id="pa"></div>
 <div id="bar">
   <button type="button" id="bMenu">&#10005; Menu</button>
@@ -507,7 +517,7 @@
   function loop(ts){
     if (!running) return;
     var dt = Math.min(0.1, (ts - (last || ts)) / 1000); last = ts;
-    updateFlight(dt); updateAudio(); draw(dt);
+    updateFlight(dt); updateAudio(); if (shade < 0.999) draw(dt);
     if (opts.mode === 'route' && flight){
       var left = Math.max(0, state.total - state.elapsed);
       document.getElementById('bInfo').textContent = flight.no + ' to ' + flight.to + ' \u00B7 ' + (state.phase === 'arrived' ? 'Arrived' : Math.ceil(left / 60) + ' min left');
@@ -521,7 +531,7 @@
     document.getElementById('menu').classList.add('hide');
     applyFrame();
     makeLayers(); sprites = []; spriteHour = -1;
-    makeSprites(palette(hourNow()));
+    makeSprites(palette(hourNow())); setShade(0, false);
     if (opts.mode === 'route'){ buildPlan(); state.elapsed = 0; saidPhase = ''; } else { flight = null; state.alt = CRUISE_ALT; }
     updateFlight(0);
     populate();
@@ -544,7 +554,39 @@
   // tap the screen for the little menu bar
   var barTimer;
   function showBar(){ var b = document.getElementById('bar'); b.classList.add('show'); clearTimeout(barTimer); barTimer = setTimeout(function(){ b.classList.remove('show'); }, 4000); }
-  cv.addEventListener('click', showBar);
+  // ---- window shade: drag down to close, up to open; a tap shows the menu bar ----
+  var shadeEl = document.getElementById('shade'), shade = 0, drag = null;
+  function setShade(v, animate){
+    shade = clamp(v, 0, 1);
+    shadeEl.classList.toggle('anim', !!animate);
+    shadeEl.style.height = (shade * 100) + '%';
+  }
+  function holeH(){ return document.getElementById('hole').getBoundingClientRect().height || H; }
+  cv.addEventListener('pointerdown', function(e){
+    drag = { y: e.clientY, start: shade, moved: false, lastY: e.clientY, lastT: performance.now(), vel: 0 };
+    try { cv.setPointerCapture(e.pointerId); } catch(x){}
+  });
+  cv.addEventListener('pointermove', function(e){
+    if (!drag) return;
+    var dy = e.clientY - drag.y;
+    if (Math.abs(dy) > 8) drag.moved = true;
+    if (!drag.moved) return;
+    var t = performance.now(), dtm = Math.max(1, t - drag.lastT);
+    drag.vel = (e.clientY - drag.lastY) / holeH() / dtm * 1000;   // shade-heights per second
+    drag.lastY = e.clientY; drag.lastT = t;
+    setShade(drag.start + dy / holeH(), false);
+  });
+  function endDrag(){
+    if (!drag) return;
+    if (!drag.moved) showBar();
+    else if (drag.vel > 1.2) setShade(1, true);        // quick swipe down: close all the way
+    else if (drag.vel < -1.2) setShade(0, true);       // quick swipe up: open all the way
+    else if (shade > 0.97) setShade(1, true);
+    else if (shade < 0.03) setShade(0, true);
+    drag = null;
+  }
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', endDrag);
   document.getElementById('bMenu').addEventListener('click', function(){ document.getElementById('bar').classList.remove('show'); stop(); });
   document.getElementById('bSound').addEventListener('click', function(){
     opts.sound = !opts.sound; saveOpts(); document.getElementById('oSound').checked = opts.sound;
