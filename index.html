@@ -524,6 +524,14 @@
       <span class="perk g">Window Seat Guarantee</span>
       <span class="perk b">Extra Snacks</span>
     </div>
+
+    <div class="book-banner hawaimin-banner members-only" style="display:none">
+      <div class="book-text">
+        <div class="book-title">Questions about flying Hawaimin?</div>
+        <div class="book-sub">Give us a call</div>
+      </div>
+      <div class="book-phone">(425) 600-9957</div>
+    </div>
   </section>
 </div>
 
@@ -545,6 +553,14 @@
       <span class="perk tx">Extra Legroom</span>
       <span class="perk tx">Free Trail Mix</span>
       <span class="perk tx">Entertainment</span>
+    </div>
+
+    <div class="book-banner teximac-banner members-only" style="display:none">
+      <div class="book-text">
+        <div class="book-title">Questions about flying Teximac?</div>
+        <div class="book-sub">Give us a call</div>
+      </div>
+      <div class="book-phone">(425) 600-9957</div>
     </div>
   </section>
 </div>
@@ -642,6 +658,7 @@
     document.getElementById('acctForm').style.display = u ? 'none' : 'block';
     document.getElementById('acctInfo').style.display = u ? 'block' : 'none';
     document.getElementById('contactTab').style.display = u ? '' : 'none';
+    document.querySelectorAll('.members-only').forEach(function(el){ el.style.display = u ? '' : 'none'; });
     if (!u && document.getElementById('contact').classList.contains('visible')) showPage('home', document.querySelector('.tab[data-page=home]'));
     if (u){
       document.getElementById('acctWho').textContent = u.name;
