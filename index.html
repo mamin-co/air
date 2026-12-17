@@ -651,7 +651,7 @@
   function acctSignIn(){
     var m = document.getElementById('acctMsg');
     var u = MaminAuth.login(document.getElementById('acctName').value, document.getElementById('acctPw').value);
-    if (!u){ m.textContent = 'Wrong name or password. Try again!'; document.getElementById('acctPw').value=''; return; }
+    if (!u){ m.textContent = MaminAuth.errorText(); document.getElementById('acctPw').value=''; return; }
     m.textContent = ''; refreshAccount(); showPage('home', document.querySelector('.tab[data-page=home]'));
   }
   function acctSignOut(){ MaminAuth.logout(); location.reload(); }
@@ -683,6 +683,11 @@
         box.innerHTML = '<div class="bk-locked"><div class="big">&#128274;</div><h3>Sign in to book ' + A.name + '</h3>'
           + '<p>Booking flights and getting boarding passes is for Mamin members.</p>'
           + '<button class="bk-go" type="button" onclick="showPage(\'account\', document.getElementById(\'acctTab\'))">Sign in</button></div>';
+        return;
+      }
+      if (MaminSettings.get().passesPaused){
+        box.innerHTML = '<div class="bk-locked"><div class="big">&#9208;&#65039;</div><h3>Boarding passes are paused</h3>'
+          + '<p>' + A.name + ' isn&rsquo;t taking new bookings right now. Check back soon!</p></div>';
         return;
       }
       var flights = FLIGHTS.filter(function(f){ return f.airline === al; });
@@ -742,7 +747,7 @@
 
   function issuePass(al){
     var u = MaminAuth.user();
-    if (!u){ renderBookers(); return; }
+    if (!u || MaminSettings.get().passesPaused){ renderBookers(); return; }
     var st = bookState[al], c = CABINS[st.cabin];
     var pass = {
       name: u.name, flight: st.flight, date: st.date || MMAir.todayISO(), cabin: st.cabin,
@@ -792,6 +797,7 @@
     var url = MMAir.verifyUrl(p);
     MMAir.drawQR(holder.querySelector('.tk-qr'), url, 4);
     document.getElementById('pmWallet').href = WALLET_URL + '?p=' + MMAir.encode(p);
+    document.getElementById('pmWallet').style.display = MaminSettings.get().walletPaused ? 'none' : '';
     document.getElementById('pmTest').onclick = function(){ window.open(url, '_blank'); };
     document.getElementById('passModal').classList.add('open');
     document.body.style.overflow = 'hidden';
