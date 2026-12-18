@@ -372,8 +372,8 @@
     var dMin = f * cam / (H + big * 0.5 - hy), respawned = 0;
     for (var j = 0; j < ground.length; j++){
       var g = ground[j];
-      g.x -= (v * dt) / g.d * f / W;       // move left (in screen widths)
-      if (g.x < -0.6 - (f * g.w / g.d) / W){ ground[j] = newGround(1.15 + Math.random() * 0.3); continue; }
+      g.x += (v * dt) / g.d * f / W;       // move right (in screen widths): the nose points left, the way the plane tips
+      if (g.x > 1.6){ var ng = newGround(0); ng.x = -0.15 - Math.random() * 0.3 - (f * ng.w / ng.d) / W; ground[j] = ng; continue; }
       if (g.d < dMin){ if (respawned++ < 6){ var nd = logRand(Math.max(dMin * 1.05, 0.14), 260); g.d = nd; g.x = rand(-0.2, 1.2); g.type = nd < 0.6 ? (Math.random() < 0.75 ? 'tree' : 'shed') : (Math.random() < 0.1 ? 'lake' : 'field'); g.w = g.type === 'field' ? rand(0.25, 1.4) : g.type === 'lake' ? rand(0.5, 2.5) : rand(0.006, 0.02); } continue; }
       var y = hy + f * cam / g.d, px = g.x * W;
       if (y > H + big * 0.4) continue;
@@ -416,14 +416,14 @@
         runwayOffset = (runwayOffset + v * dt) % 0.06;
         ctx.fillStyle = night > 0.3 ? 'rgba(255,255,240,0.6)' : 'rgba(240,240,230,0.85)';
         for (var q = -2; q < 60; q++){
-          var wx = (q * 0.06 - runwayOffset) * f / mid; if (wx > W + big) break;
+          var wx = (q * 0.06 + runwayOffset) * f / mid; if (wx > W + big) break;
           ctx.fillRect(wx, ym - 1, 0.03 * f / mid, Math.max(1.5, (y2 - y1) * 0.06));
         }
         // edge lights
         [near1, near2].forEach(function(nd){
           var yy = hy + f * cam / nd;
           for (var q = -2; q < 120; q++){
-            var lx = (q * 0.03 - (runwayOffset % 0.03)) * f / nd; if (lx > W + big) break;
+            var lx = (q * 0.03 + (runwayOffset % 0.03)) * f / nd; if (lx > W + big) break;
             ctx.fillStyle = nd === near2 ? 'rgba(255,240,200,' + (0.5 + night * 0.5) + ')' : 'rgba(120,170,255,' + (0.5 + night * 0.5) + ')';
             ctx.beginPath(); ctx.arc(lx, yy, Math.max(1.2, 5 * near1 / nd), 0, Math.PI * 2); ctx.fill();
           }
@@ -441,9 +441,9 @@
     var inCloud = 0;
     for (var c = 0; c < clouds.length; c++){
       var cl = clouds[c], L = cl.L, chh = L.h + cl.hOff;
-      cl.x -= (v * dt + 0.004 * dt) / cl.d * f / W;
+      cl.x += (v * dt + 0.004 * dt) / cl.d * f / W;
       var cw = f * cl.w / cl.d;
-      if (cl.x * W + cw < -W * 0.6){ clouds[c] = newCloud(1.1 + Math.random() * 0.4, L); continue; }
+      if (cl.x > 1.6){ var nc = newCloud(0, L); nc.x = -0.1 - Math.random() * 0.4 - (f * nc.w / nc.d) / W; clouds[c] = nc; continue; }
       if (cw > W * 2.5) continue;
       var cy = hy + f * (cam - chh) / cl.d;
       var chgt = cw * (L.h > 9 ? 0.12 : 0.45);
