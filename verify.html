@@ -75,7 +75,7 @@
     var out = document.getElementById('out'), e = MMAir.esc;
     var p = MMAir.decode(new URLSearchParams(location.search).get('p'));
     var f = p && MMAir.findFlight(p.flight);
-    var links = '<div class="links"><a href="./">M&amp;M Air</a><a href="https://mamin-co.github.io/">Mamin</a></div>';
+    var links = '<div class="links"><a href="./">M&amp;M Air</a><a href="https://mamin.is-cool.dev/">Mamin</a></div>';
 
     if (!p || !f || !p.name){
       out.innerHTML = '<div class="status bad"><div class="ic">&times;</div><h1>NOT VALID</h1>'

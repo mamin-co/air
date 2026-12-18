@@ -79,7 +79,7 @@ var MMAir = {
     } catch (e) { return null; }
   },
   verifyUrl: function (p) {
-    return 'https://mamin-co.github.io/air/verify.html?p=' + MMAir.encode(p);
+    return 'https://mamin.is-cool.dev/air/verify.html?p=' + MMAir.encode(p);
   },
 
   // Draws a QR code into an element
