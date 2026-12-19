@@ -10,6 +10,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f1b2e">
+<script>
+  // The camera only works on the secure (https) address
+  if (location.protocol === 'http:' && location.hostname !== 'localhost') location.replace('https://' + location.host + location.pathname + location.search);
+</script>
 <script src="../jsqr.js"></script>
 <style>
   *{ box-sizing:border-box; }
@@ -86,12 +90,14 @@
       });
   }
 
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ err.textContent = 'This browser can\u2019t use the camera.'; }
-  else startCam().then(function(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ err.textContent = 'This browser can\u2019t use the camera here.' + (window.isSecureContext ? '' : ' (Not a secure https page.)'); }
+  else { err.textContent = 'Waiting for the camera\u2026';
+    var slow = setTimeout(function(){ if (!stream) err.textContent = 'Still waiting for the camera. If no Allow box showed up, the browser may be set to block or never ask \u2014 check chrome://settings/content/camera.'; }, 8000);
+    startCam().then(function(){
       document.getElementById('start').style.display = 'none';
       document.getElementById('scanner').style.display = 'block';
       keepAwake(); requestAnimationFrame(tick);
-    }).catch(function(e){
+    }).catch(function(e){ clearTimeout(slow);
       var n = e && e.name, msg = {
         NotFoundError: 'No camera found. (On a Raspberry Pi, a ribbon-cable camera may not show up in the browser \u2014 a USB webcam works best.)',
         NotAllowedError: 'Camera blocked. Allow camera access for this site, then reload.',
@@ -99,7 +105,7 @@
         OverconstrainedError: 'This camera didn\u2019t work. Try another camera, then reload.'
       }[n] || 'Camera problem. Reload to try again.';
       err.textContent = msg + (n ? ' (' + n + ')' : '');
-    });
+    }); }
   // Browsers only allow full screen after a tap, so any tap makes it full screen
   document.addEventListener('pointerdown', fullscreen);
 
