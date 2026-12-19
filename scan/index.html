@@ -79,20 +79,53 @@
   }
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && stream) keepAwake(); });
 
+  // Ask for a camera, but give up on it after a few seconds if it never answers
+  function tryCam(constraints, ms){
+    return new Promise(function(ok, bad){
+      var done = false;
+      var t = setTimeout(function(){ done = true; bad({ name: 'Timeout' }); }, ms);
+      navigator.mediaDevices.getUserMedia({ video: constraints, audio: false }).then(function(s){
+        if (done){ s.getTracks().forEach(function(x){ x.stop(); }); return; }
+        clearTimeout(t); done = true; ok(s);
+      }, function(e){ if (!done){ clearTimeout(t); done = true; bad(e); } });
+    });
+  }
+  function useStream(s){
+    stream = s; video.srcObject = s;
+    var set = {}; try { set = s.getVideoTracks()[0].getSettings() || {}; } catch(e){}
+    video.classList.toggle('mirror', set.facingMode === 'user');
+    return video.play();
+  }
   function startCam(){
-    // Uses whichever camera was picked when allowing camera access
-    return navigator.mediaDevices.getUserMedia({ video: true, audio: false })
-      .then(function(s){
-        stream = s; video.srcObject = s;
-        var set = {}; try { set = s.getVideoTracks()[0].getSettings() || {}; } catch(e){}
-        video.classList.toggle('mirror', set.facingMode === 'user');
-        return video.play();
+    // First: whichever camera was picked when allowing camera access
+    return tryCam(true, 7000).then(useStream, function(first){
+      if (first && first.name === 'NotAllowedError') throw first;
+      // Some computers (like a Raspberry Pi 5) list extra "video" parts that aren't cameras,
+      // and the browser can get stuck on one. Try each camera one at a time, real ones first.
+      err.textContent = 'Looking for a working camera\u2026';
+      return navigator.mediaDevices.enumerateDevices().then(function(list){
+        var cams = list.filter(function(d){ return d.kind === 'videoinput'; });
+        var junk = /pispbe|hevc|rpivid|codec|isp|bcm2835|unicam|rp1-cfe/i, good = /usb|uvc|webcam|camera|hd|logi/i;
+        cams.sort(function(a, b){
+          function score(d){ return (junk.test(d.label) ? 2 : 0) - (good.test(d.label) ? 1 : 0); }
+          return score(a) - score(b);
+        });
+        if (!cams.length) throw { name: 'NotFoundError' };
+        var k = 0;
+        function next(){
+          if (k >= cams.length) throw first && first.name !== 'Timeout' ? first : { name: 'NotReadableError' };
+          var d = cams[k++];
+          err.textContent = 'Trying camera ' + k + ' of ' + cams.length + (d.label ? ' (' + d.label + ')' : '') + '\u2026';
+          return tryCam({ deviceId: { exact: d.deviceId } }, 6000).then(useStream, next);
+        }
+        return next();
       });
+    });
   }
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ err.textContent = 'This browser can\u2019t use the camera here.' + (window.isSecureContext ? '' : ' (Not a secure https page.)'); }
   else { err.textContent = 'Waiting for the camera\u2026';
-    var slow = setTimeout(function(){ if (!stream) err.textContent = 'Still waiting for the camera. If no Allow box showed up, the browser may be set to block or never ask \u2014 check chrome://settings/content/camera.'; }, 8000);
+    var slow = 0;
     startCam().then(function(){
       document.getElementById('start').style.display = 'none';
       document.getElementById('scanner').style.display = 'block';
