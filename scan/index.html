@@ -90,8 +90,13 @@
   }
   function useStream(s){
     stream = s; video.srcObject = s;
-    var set = {}; try { set = s.getVideoTracks()[0].getSettings() || {}; } catch(e){}
-    video.classList.toggle('mirror', set.facingMode === 'user');
+    video.classList.add('mirror');   // always shown like a mirror (scanning still reads the real picture)
+    // Turn on continuous autofocus if the camera can do it
+    try {
+      var tr = s.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {};
+      if (cap.focusMode && cap.focusMode.indexOf('continuous') >= 0)
+        tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function(){});
+    } catch(e){}
     return video.play();
   }
   function startCam(){
