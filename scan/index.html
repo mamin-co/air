@@ -103,7 +103,8 @@
       // Some computers (like a Raspberry Pi 5) list extra "video" parts that aren't cameras,
       // and the browser can get stuck on one. Try each camera one at a time, real ones first.
       err.textContent = 'Looking for a working camera\u2026';
-      return navigator.mediaDevices.enumerateDevices().then(function(list){
+      var stuck = setTimeout(function(){ if (!stream) err.textContent = 'The browser\u2019s camera system is stuck (not the website). See the Raspberry Pi steps from Claude.'; }, 8000);
+      return navigator.mediaDevices.enumerateDevices().then(function(list){ clearTimeout(stuck);
         var cams = list.filter(function(d){ return d.kind === 'videoinput'; });
         var junk = /pispbe|hevc|rpivid|codec|isp|bcm2835|unicam|rp1-cfe/i, good = /usb|uvc|webcam|camera|hd|logi/i;
         cams.sort(function(a, b){
