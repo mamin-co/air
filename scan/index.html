@@ -91,7 +91,15 @@
       document.getElementById('start').style.display = 'none';
       document.getElementById('scanner').style.display = 'block';
       keepAwake(); requestAnimationFrame(tick);
-    }).catch(function(){ err.textContent = 'Camera blocked. Allow camera access for this site, then reload.'; });
+    }).catch(function(e){
+      var n = e && e.name, msg = {
+        NotFoundError: 'No camera found. (On a Raspberry Pi, a ribbon-cable camera may not show up in the browser \u2014 a USB webcam works best.)',
+        NotAllowedError: 'Camera blocked. Allow camera access for this site, then reload.',
+        NotReadableError: 'The camera is busy or not responding. Close other apps using it, then reload.',
+        OverconstrainedError: 'This camera didn\u2019t work. Try another camera, then reload.'
+      }[n] || 'Camera problem. Reload to try again.';
+      err.textContent = msg + (n ? ' (' + n + ')' : '');
+    });
   // Browsers only allow full screen after a tap, so any tap makes it full screen
   document.addEventListener('pointerdown', fullscreen);
 
