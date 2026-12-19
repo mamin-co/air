@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Gate Scanner &mdash; M&amp;M Air</title>
+<link rel="icon" type="image/x-icon" href="../favicon.ico">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1b2e">
+<script src="../jsqr.js"></script>
+<style>
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; height:100%; background:#0f1b2e; overflow:hidden; }
+  body{ font-family:'Trebuchet MS','Segoe UI',Verdana,sans-serif; color:white; }
+  #start{ position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center; padding:24px; z-index:5; }
+  #start .brand{ font-weight:900; letter-spacing:3px; font-size:1.1rem; opacity:.85; }
+  #start .brand span{ display:inline-block; transform:rotate(45deg); margin-right:6px; }
+  #start h1{ margin:0; font-size:2.2rem; letter-spacing:1px; }
+  #go{ font:inherit; font-weight:900; font-size:1.2rem; letter-spacing:1px; padding:16px 34px; border:0; border-radius:16px; background:#FF5FA2; color:white; cursor:pointer; }
+  #err{ color:#ffb3c4; max-width:420px; min-height:1.2em; }
+  #scanner{ position:fixed; inset:0; display:none; }
+  video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  video.mirror{ transform:scaleX(-1); }
+  .shade{ position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 0, transparent 38%, rgba(10,20,40,.55) 39%); }
+  .box{ position:absolute; left:50%; top:50%; width:min(62vw,62vh); height:min(62vw,62vh); transform:translate(-50%,-50%); pointer-events:none; }
+  .box i{ position:absolute; width:16%; height:16%; border:6px solid white; border-radius:6px; }
+  .box i:nth-child(1){ left:0; top:0; border-right:0; border-bottom:0; }
+  .box i:nth-child(2){ right:0; top:0; border-left:0; border-bottom:0; }
+  .box i:nth-child(3){ left:0; bottom:0; border-right:0; border-top:0; }
+  .box i:nth-child(4){ right:0; bottom:0; border-left:0; border-top:0; }
+  .box .line{ position:absolute; left:6%; right:6%; height:3px; background:#FF5FA2; box-shadow:0 0 14px #FF5FA2; animation:sweep 2.2s ease-in-out infinite; }
+  @keyframes sweep{ 0%,100%{ top:8%; } 50%{ top:92%; } }
+  .label{ position:absolute; left:0; right:0; bottom:max(5vh,env(safe-area-inset-bottom)); text-align:center; font-weight:900; letter-spacing:3px; font-size:clamp(1rem,2.6vh,1.6rem); text-shadow:0 2px 10px rgba(0,0,0,.6); }
+  .label span{ display:inline-block; transform:rotate(45deg); margin-right:8px; }
+  #flip{ position:absolute; right:16px; top:max(16px,env(safe-area-inset-top)); width:46px; height:46px; border-radius:50%; border:0; background:rgba(0,0,0,.35); color:white; font-size:1.3rem; cursor:pointer; opacity:.6; }
+  #result{ position:fixed; inset:0; display:none; background:#0f1b2e; z-index:10; }
+  #result iframe{ width:100%; height:100%; border:0; display:block; }
+  #bar{ position:absolute; left:0; bottom:0; height:8px; background:#FF5FA2; width:100%; }
+  #bar.run{ transition:width 5s linear; width:0; }
+</style>
+</head>
+<body>
+<div id="start">
+  <div class="brand"><span>&#9992;</span>M&amp;M AIR</div>
+  <h1>Gate Scanner</h1>
+  <button type="button" id="go">Start scanning</button>
+  <div id="err"></div>
+</div>
+
+<div id="scanner">
+  <video id="cam" playsinline muted autoplay></video>
+  <div class="shade"></div>
+  <div class="box"><i></i><i></i><i></i><i></i><div class="line"></div></div>
+  <div class="label"><span>&#9992;</span>SCAN BOARDING PASS</div>
+  <button type="button" id="flip" title="Switch camera">&#8635;</button>
+</div>
+
+<div id="result"><iframe id="frame" title="Boarding pass"></iframe><div id="bar"></div></div>
+
+<script>
+(function(){
+  var SHOW_MS = 5000;
+  var video = document.getElementById('cam'), err = document.getElementById('err');
+  var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+  var stream = null, facing = 'environment', showing = false, lastText = '', lastAt = 0, wake = null;
+  var detector = null;
+  try { if ('BarcodeDetector' in window) detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch(e){}
+
+  function fullscreen(){
+    var el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (f && !(document.fullscreenElement || document.webkitFullscreenElement)) try { var r = f.call(el); if (r && r.catch) r.catch(function(){}); } catch(e){}
+  }
+  function keepAwake(){
+    if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ wake = w; }).catch(function(){});
+  }
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && stream) keepAwake(); });
+
+  function startCam(){
+    if (stream) stream.getTracks().forEach(function(t){ t.stop(); });
+    return navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
+      .then(function(s){
+        stream = s; video.srcObject = s; video.classList.toggle('mirror', facing === 'user');
+        return video.play();
+      });
+  }
+
+  document.getElementById('go').onclick = function(){
+    fullscreen(); err.textContent = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ err.textContent = 'This browser can\u2019t use the camera.'; return; }
+    startCam().then(function(){
+      document.getElementById('start').style.display = 'none';
+      document.getElementById('scanner').style.display = 'block';
+      keepAwake(); requestAnimationFrame(tick);
+    }).catch(function(){ err.textContent = 'Camera blocked. Allow camera access for this site, then try again.'; });
+  };
+  document.getElementById('flip').onclick = function(){
+    facing = facing === 'environment' ? 'user' : 'environment'; startCam().catch(function(){});
+  };
+  // Tapping anywhere goes back to full screen if it was left
+  document.addEventListener('click', function(e){ if (stream && e.target.id !== 'flip') fullscreen(); });
+
+  function passUrl(text){
+    // Real passes point at .../air/verify.html?p=...  Anything else shows as not valid.
+    var p = '';
+    try {
+      var u = new URL(text);
+      if (/\/verify\.html$/.test(u.pathname)) p = u.searchParams.get('p') || '';
+    } catch(e){}
+    return '../verify.html?kiosk=1&p=' + encodeURIComponent(p);
+  }
+
+  function show(text){
+    showing = true;
+    var r = document.getElementById('result'), bar = document.getElementById('bar');
+    document.getElementById('frame').src = passUrl(text);
+    r.style.display = 'block';
+    bar.classList.remove('run'); bar.style.width = '100%'; void bar.offsetWidth;
+    bar.style.width = ''; bar.classList.add('run');
+    setTimeout(function(){
+      r.style.display = 'none'; document.getElementById('frame').src = 'about:blank';
+      showing = false; lastText = text; lastAt = Date.now();
+      requestAnimationFrame(tick);
+    }, SHOW_MS);
+  }
+
+  function found(text){
+    // Don't re-show the same pass if it's still held up right after going back
+    if (text === lastText && Date.now() - lastAt < 2500) return false;
+    show(text); return true;
+  }
+
+  var busy = false, n = 0;
+  function tick(){
+    if (showing) return;
+    requestAnimationFrame(tick);
+    if (busy || video.readyState < 2 || (n++ % 3)) return;
+    if (detector){
+      busy = true;
+      detector.detect(video).then(function(codes){ busy = false; if (codes.length && !showing) found(codes[0].rawValue); })
+        .catch(function(){ busy = false; detector = null; });
+      return;
+    }
+    var w = video.videoWidth, h = video.videoHeight; if (!w) return;
+    var s = Math.min(1, 640 / Math.max(w, h)); canvas.width = Math.round(w * s); canvas.height = Math.round(h * s);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    var code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+    if (code && code.data) found(code.data);
+  }
+})();
+</script>
+</body>
+</html>

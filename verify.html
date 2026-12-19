@@ -60,6 +60,7 @@
   .conf{ display:flex; justify-content:space-between; padding:12px 20px; font-family:'Courier New',monospace; font-size:0.8rem; font-weight:700; letter-spacing:1px; background:#f4f6f9; }
 
   .links{ text-align:center; margin-top:22px; }
+  body.kiosk{ min-height:0; } body.kiosk main{ padding-top:2vh; }
   .links a{ color:white; opacity:0.75; font-weight:700; font-size:0.85rem; margin:0 8px; }
 </style>
 </head>
@@ -75,7 +76,9 @@
     var out = document.getElementById('out'), e = MMAir.esc;
     var p = MMAir.decode(new URLSearchParams(location.search).get('p'));
     var f = p && MMAir.findFlight(p.flight);
-    var links = '<div class="links"><a href="./">M&amp;M Air</a><a href="https://mamin.is-cool.dev/">Mamin</a></div>';
+    var kiosk = /[?&]kiosk=1/.test(location.search);
+    if (kiosk) document.body.classList.add('kiosk');
+    var links = kiosk ? '' : '<div class="links"><a href="./">M&amp;M Air</a><a href="https://mamin.is-cool.dev/">Mamin</a></div>';
 
     if (!p || !f || !p.name){
       out.innerHTML = '<div class="status bad"><div class="ic">&times;</div><h1>NOT VALID</h1>'
