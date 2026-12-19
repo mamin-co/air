@@ -527,7 +527,7 @@
       <span class="perk b">Extra Snacks</span>
     </div>
 
-    <div class="book-banner hawaimin-banner members-only" style="display:none">
+    <div class="book-banner hawaimin-banner members-only mamin-members-only" style="display:none">
       <div class="book-text">
         <div class="book-title">Questions about flying Hawaimin?</div>
         <div class="book-sub">Give us a call</div>
@@ -557,7 +557,7 @@
       <span class="perk tx">Entertainment</span>
     </div>
 
-    <div class="book-banner teximac-banner members-only" style="display:none">
+    <div class="book-banner teximac-banner members-only mamin-members-only" style="display:none">
       <div class="book-text">
         <div class="book-title">Questions about flying Teximac?</div>
         <div class="book-sub">Give us a call</div>
@@ -579,7 +579,7 @@
       <p class="tagline" style="color:white; opacity:0.95;">Questions about M&amp;M Air, MIMA Airport, Hawaimin, or Teximac? Call or email us.</p>
     </div>
 
-    <div class="contact-card">
+    <div class="contact-card mamin-members-only">
       <div class="contact-icon">&#9742;</div>
       <div>
         <div class="contact-label">Phone</div>
@@ -587,7 +587,7 @@
       </div>
     </div>
 
-    <div class="contact-card">
+    <div class="contact-card mamin-members-only">
       <div class="contact-icon">&#9993;</div>
       <div>
         <div class="contact-label">Email &mdash; Mac</div>
@@ -595,7 +595,7 @@
       </div>
     </div>
 
-    <div class="contact-card">
+    <div class="contact-card mamin-members-only">
       <div class="contact-icon">&#9993;</div>
       <div>
         <div class="contact-label">Email &mdash; Minnie</div>
@@ -603,7 +603,7 @@
       </div>
     </div>
 
-    <div class="contact-card">
+    <div class="contact-card mamin-members-only">
       <div class="contact-icon">&#9993;</div>
       <div>
         <div class="contact-label">Email &mdash; Everyone at Mamin</div>
@@ -682,7 +682,7 @@
     var m = document.getElementById('acctMsg');
     var u = MaminAuth.login(document.getElementById('acctName').value, document.getElementById('acctPw').value);
     if (!u){ m.textContent = MaminAuth.errorText(); document.getElementById('acctPw').value=''; return; }
-    m.textContent = ''; refreshAccount(); showPage('home', document.querySelector('.tab[data-page=home]'));
+    m.textContent = ''; location.reload();   // reload so members-only details are put back
   }
   function acctSignOut(){ MaminAuth.logout(); location.reload(); }
   document.getElementById('acctName').addEventListener('keydown', function(e){ if(e.key==='Enter') document.getElementById('acctPw').focus(); });
