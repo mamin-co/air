@@ -680,9 +680,11 @@
   }
   function acctSignIn(){
     var m = document.getElementById('acctMsg');
-    var u = MaminAuth.login(document.getElementById('acctName').value, document.getElementById('acctPw').value);
-    if (!u){ m.textContent = MaminAuth.errorText(); document.getElementById('acctPw').value=''; return; }
-    m.textContent = ''; location.reload();   // reload so members-only details are put back
+    m.textContent = 'Checking\u2026';
+    MaminAuth.login(document.getElementById('acctName').value, document.getElementById('acctPw').value).then(function(u){
+      if (!u){ m.textContent = MaminAuth.errorText(); document.getElementById('acctPw').value=''; return; }
+      m.textContent = ''; location.reload();   // reload so members-only details are put back
+    });
   }
   function acctSignOut(){ MaminAuth.logout(); location.reload(); }
   document.getElementById('acctName').addEventListener('keydown', function(e){ if(e.key==='Enter') document.getElementById('acctPw').focus(); });
