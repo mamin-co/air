@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="mamin-nobg">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
@@ -12,6 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Window Seat">
+<script src="/mamin-auth.js"></script>
 <script src="../flights.js"></script>
 <style>
   *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
@@ -122,6 +123,7 @@
       <label><input type="checkbox" id="oSound" checked> Engine sound</label>
       <label><input type="checkbox" id="oFrame" checked> Window frame</label>
       <label><input type="checkbox" id="oPA" checked> Captain messages</label>
+      <label><input type="checkbox" id="oWx" checked> Current weather</label>
     </div>
 
     <button type="button" class="go" id="go">Start &#9992;</button>
@@ -134,7 +136,7 @@
 <script>
 (function(){
   /* ================== settings & menu ================== */
-  var opts = { mode:'cruise', flight:FLIGHTS[0].no, speed:'10', sound:true, frame:true, pa:true };
+  var opts = { mode:'cruise', flight:FLIGHTS[0].no, speed:'10', sound:true, frame:true, pa:true, weather:true };
   try { Object.assign(opts, JSON.parse(localStorage.getItem('mmair_window') || '{}')); } catch(e){}
   function saveOpts(){ try { localStorage.setItem('mmair_window', JSON.stringify(opts)); } catch(e){} }
 
@@ -156,7 +158,7 @@
     document.querySelector('#realBtn small').textContent = Math.floor(f.minutes/60) + 'h ' + (f.minutes%60) + 'm';
   }
   segment('mode', 'mode', routeUI); segment('flights', 'flight', routeUI); segment('speed', 'speed'); routeUI();
-  [['oSound','sound'],['oFrame','frame'],['oPA','pa']].forEach(function(p){
+  [['oSound','sound'],['oFrame','frame'],['oPA','pa'],['oWx','weather']].forEach(function(p){
     var el = document.getElementById(p[0]); el.checked = !!opts[p[1]];
     el.addEventListener('change', function(){ opts[p[1]] = el.checked; });
   });
@@ -244,6 +246,7 @@
       : c <= 86 ? 'Snow showers' : 'Thunderstorm';
   }
   function loadWeather(){
+    if (!opts.weather){ WX.ok = false; WX.rain = WX.snow = 0; WX.storm = false; WX.vis = 24000; drops = []; return; }
     if (window.TEST_WX) { setWeather(window.TEST_WX); return; }
     fetch(WX_URL, { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){ if (d && d.current) setWeather(d.current); }).catch(function(){});
   }
@@ -652,6 +655,7 @@
     saveOpts();
     document.getElementById('menu').classList.add('hide');
     applyFrame();
+    loadWeather();
     makeLayers(); sprites = []; spriteHour = -1;
     makeSprites(palette(hourNow())); setShade(0, false);
     if (opts.mode === 'route'){ buildPlan(); state.elapsed = 0; saidPhase = ''; } else { flight = null; state.alt = CRUISE_ALT; }
