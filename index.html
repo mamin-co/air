@@ -254,6 +254,8 @@
   .acct-btn.out:hover{ border-color:#e0435c; color:#e0435c; }
   .acct-who{ font-size:1.5rem; font-weight:800; color:var(--mamin-blue-dark); }
   .acct-role{ display:inline-block; margin-top:6px; font-size:0.7rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:white; background:var(--mamin-pink); padding:4px 10px; border-radius:20px; }
+  .acct-miles{ margin-top:14px; font-weight:800; color:var(--mamin-blue-dark); }
+  .acct-miles small{ display:block; font-weight:600; opacity:.65; margin-top:3px; }
   .acct-msg{ font-size:0.9rem; font-weight:700; margin-top:12px; min-height:1.2em; color:#e0435c; }
   .acct-note{ font-size:0.85rem; opacity:0.65; margin-top:16px; line-height:1.5; }
 
@@ -651,6 +653,10 @@
       <div style="opacity:0.7">Signed in as</div>
       <div class="acct-who" id="acctWho"></div>
       <span class="acct-role" id="acctRole"></span>
+      <div class="acct-miles" id="acctMiles"></div>
+      <div>
+        <a class="acct-btn" href="https://mamin.is-cool.dev/card/">&#127915; My member card</a>
+      </div>
       <div>
         <a class="acct-btn" href="https://mamin.is-cool.dev/lounge/">Go to the Lounge</a><button class="acct-btn out" type="button" onclick="acctSignOut()">Sign out</button>
       </div>
@@ -676,6 +682,13 @@
     if (u){
       document.getElementById('acctWho').textContent = u.name;
       document.getElementById('acctRole').textContent = u.role === 'owner' ? 'Owner' : 'Member';
+      // Frequent flyer miles
+      fetch(MAMIN_API + '/card', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: u.name, token: MaminAuth.token() }) })
+        .then(function(r){ return r.json(); }).then(function(res){
+          if (!res.ok) return;
+          document.getElementById('acctMiles').innerHTML = '\u2708\uFE0F ' + res.miles.toLocaleString() + ' miles \u00B7 ' + res.tier + ' member'
+            + '<small>' + (res.next ? (res.next.at - res.miles).toLocaleString() + ' more to ' + res.next.name + '. Scan your boarding pass at the gate to earn miles.' : 'Top level!') + '</small>';
+        }).catch(function(){});
     }
   }
   function acctSignIn(){

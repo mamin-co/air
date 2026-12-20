@@ -592,6 +592,39 @@
     paTimer = setTimeout(function(){ el.classList.remove('show'); }, 9000);
   }
 
+  /* ================== announcements from Mamin Admin ================== */
+  // Checks every 15 seconds; a new one gets the chime, the message bubble and is read out loud
+  var paSeen = null;
+  function captain(text){
+    var el = document.getElementById('pa');
+    el.innerHTML = '<small>Your captain</small>' + MMAir.esc(text);
+    el.classList.add('show'); clearTimeout(paTimer);
+    paTimer = setTimeout(function(){ el.classList.remove('show'); }, Math.max(9000, text.length * 120));
+    chime();
+    if (opts.sound && window.speechSynthesis){
+      setTimeout(function(){
+        try {
+          var u = new SpeechSynthesisUtterance('This is your captain speaking. ' + text);
+          u.rate = 0.95; u.pitch = 0.9;
+          var en = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); });
+          var pick = en.find(function(v){ return /male|david|daniel|guy|mark|alex/i.test(v.name); }) || en[0];
+          if (pick) u.voice = pick;
+          speechSynthesis.cancel(); speechSynthesis.speak(u);
+        } catch(e){}
+      }, 1500);
+    }
+  }
+  function checkPA(){
+    if (typeof MAMIN_API === 'undefined') return;
+    fetch(MAMIN_API + '/pa', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(res){
+      var pa = res && res.pa;
+      if (!pa) { if (paSeen === null) paSeen = ''; return; }
+      if (paSeen === null){ paSeen = pa.id; return; }                 // first check: don't replay an old one
+      if (pa.id !== paSeen){ paSeen = pa.id; if (running) captain(pa.text); }
+    }).catch(function(){});
+  }
+  checkPA(); setInterval(checkPA, 15000);
+
   /* ================== sound ================== */
   var AC = null, master = null, hum = null, humFilter = null;
   function startAudio(){
