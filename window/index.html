@@ -211,7 +211,7 @@
   function nightAmount(h){ return h < 5.5 || h > 20 ? 1 : h < 7 ? 1 - smooth((h - 5.5) / 1.5) : h > 18.5 ? smooth((h - 18.5) / 1.5) : 0; }
 
   /* ================== cloud sprites (re-tinted for the time of day) ================== */
-  var sprites = [], spriteHour = -1;
+  var sprites = [], spriteHour = -1, spriteUnder = 0;
   function makeSprites(pal){
     sprites = [];
     for (var s = 0; s < 6; s++){
@@ -232,6 +232,63 @@
   var stars = [];
   function makeStars(){ stars = []; for (var i = 0; i < 160; i++) stars.push([Math.random() * W, Math.random() * H, Math.random() * 1.3 + 0.3, Math.random() * 6]); }
 
+  /* ================== real weather (Woodinville, WA) ================== */
+  // Free weather from Open-Meteo for the spot of the Woodinville weather station. Updates every 10 minutes.
+  var WX = { ok:false, low:0, mid:0, high:0, rain:0, snow:0, vis:24000, storm:false, temp:null, text:'' };
+  var WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=47.754&longitude=-122.163'
+    + '&current=weather_code,temperature_2m,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,rain,showers,snowfall,visibility'
+    + '&temperature_unit=fahrenheit&timezone=America%2FLos_Angeles';
+  function wxName(c){
+    return c === 0 ? 'Clear' : c <= 2 ? 'Partly cloudy' : c === 3 ? 'Cloudy' : c <= 48 ? 'Foggy' : c <= 55 ? 'Drizzle' : c <= 57 ? 'Freezing drizzle'
+      : c <= 61 ? 'Light rain' : c <= 63 ? 'Rain' : c <= 67 ? 'Heavy rain' : c <= 75 ? 'Snow' : c === 77 ? 'Snow grains' : c <= 82 ? 'Rain showers'
+      : c <= 86 ? 'Snow showers' : 'Thunderstorm';
+  }
+  function loadWeather(){
+    if (window.TEST_WX) { setWeather(window.TEST_WX); return; }
+    fetch(WX_URL, { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){ if (d && d.current) setWeather(d.current); }).catch(function(){});
+  }
+  function setWeather(c){
+    var code = c.weather_code || 0;
+    WX.ok = true;
+    WX.low = clamp((c.cloud_cover_low || 0) / 100, 0, 1);
+    WX.mid = clamp((c.cloud_cover_mid || 0) / 100, 0, 1);
+    WX.high = clamp((c.cloud_cover_high || 0) / 100, 0, 1);
+    var snowy = (code >= 71 && code <= 77) || code === 85 || code === 86;
+    var wet = (c.rain || 0) + (c.showers || 0) + (c.precipitation || 0) * 0.5 + (code >= 51 && code <= 67 || (code >= 80 && code <= 82) ? 0.3 : 0);
+    WX.rain = snowy ? 0 : clamp(wet / 4, 0, 1);
+    WX.snow = snowy ? clamp(((c.snowfall || 0) + 0.3) / 2, 0.15, 1) : 0;
+    if (WX.rain > 0 || WX.snow > 0) WX.low = Math.max(WX.low, 0.75);   // it's raining, so there are clouds overhead
+    WX.vis = c.visibility == null ? 24000 : c.visibility;
+    if (code === 45 || code === 48) WX.vis = Math.min(WX.vis, 800);
+    WX.storm = code >= 95;
+    WX.temp = c.temperature_2m;
+    WX.text = wxName(code) + (WX.temp != null ? ', ' + Math.round(WX.temp) + '\u00B0F' : '');
+    if (layers.length){ applyWeatherToLayers(); clouds = []; layers.forEach(function(L){ var n = Math.round(L.n * L.cover); for (var i = 0; i < n * 2; i++) clouds.push(newCloud(rand(-1.2, 1.2), L)); }); }
+    makeDrops();
+  }
+  function applyWeatherToLayers(){
+    if (!WX.ok) return;
+    layers[0].cover = WX.low; layers[1].cover = WX.mid; layers[2].cover = WX.high;
+    if (WX.rain > 0 || WX.snow > 0 || WX.low > 0.85){ layers[0].h = 0.7; layers[0].thick = 1.0 + WX.rain; }   // low, thick, grey rain clouds
+  }
+  // The thick layer that covers the sky (if any): [bottom, top, how much]
+  function deck(){
+    if (!WX.ok) return null;
+    var L = WX.low >= WX.mid * 0.9 ? layers[0] : layers[1], cov = Math.max(WX.low, WX.mid);
+    var amt = smooth((cov - 0.55) / 0.4);
+    return amt > 0.01 ? [L.h, L.h + L.thick, amt] : null;
+  }
+  setInterval(loadWeather, 10 * 60 * 1000);
+
+  /* rain and snow streaking past the window */
+  var drops = [];
+  function makeDrops(){
+    drops = [];
+    var n = Math.round(WX.rain * 260 + WX.snow * 220);
+    for (var i = 0; i < n; i++) drops.push([Math.random(), Math.random(), 0.6 + Math.random() * 0.8]);
+  }
+  var flash = 0, nextFlash = 0;
+
   /* ================== world ================== */
   // distances in km, speeds in km/s. The camera is the window; things farther away move slower.
   var state = { alt:10, speed:0.24, pitch:0, phase:'cruise', elapsed:0, total:0 };
@@ -242,6 +299,7 @@
       { h: rand(3.5, 5.5), thick: 0.4, n: 14, size:[2, 4],     cover: rand(0, 1) },      // scattered middle clouds
       { h: rand(11, 12),   thick: 0.3, n: 10, size:[4, 8],     cover: rand(0.2, 1) }     // high thin clouds
     ];
+    applyWeatherToLayers();
   }
   function newGround(x){
     var night = nightAmount(hourNow());
@@ -312,7 +370,6 @@
   var shake = 0, wobble = { x:0, y:0, r:0 }, t0 = performance.now();
   function draw(dt){
     var h = hourNow(), pal = palette(h), night = nightAmount(h);
-    if (Math.abs(h - spriteHour) > 0.05 || !sprites.length){ makeSprites(pal); spriteHour = h; }
 
     var f = F(), cam = state.alt, v = state.speed;
     var horizonDrop = clamp(Math.log(1 + cam * 3) / Math.log(1 + CRUISE_ALT * 3), 0, 1);
@@ -331,6 +388,21 @@
     ctx.translate(-W / 2, -H / 2);
     var big = Math.max(W, H) * 0.9;   // overdraw so rotating never shows edges
 
+    // ---- weather: how grey is it? ----
+    var dk = deck(), under = 0, over = 0;
+    if (dk){
+      under = dk[2] * clamp((dk[0] - cam) / 0.25 + 1, 0, 1);              // below the cloud deck: grey sky
+      over  = dk[2] * clamp((cam - dk[1]) / 0.4, 0, 1);                    // above it: a floor of clouds
+    }
+    if (under > 0){
+      var grey = mix(mix(pal.cs, pal.cl, 0.45), [0,0,0], 0.25 + 0.25 * WX.rain);
+      pal = { top: mix(pal.top, grey, under * 0.9), hor: mix(pal.hor, mix(grey, [255,255,255], 0.12), under * 0.85),
+              ground: mix(pal.ground, [0,0,0], under * 0.25),
+              cl: mix(pal.cl, mix(grey, [255,255,255], 0.15), under * 0.7), cs: mix(pal.cs, mix(grey, [0,0,0], 0.3), under * 0.7) };
+    }
+    if (Math.abs(h - spriteHour) > 0.05 || Math.abs(under - spriteUnder) > 0.05 || !sprites.length){ makeSprites(pal); spriteHour = h; spriteUnder = under; }
+    wxDim = 1 - under * (0.35 + 0.15 * WX.rain);
+
     // ---- sky ----
     var topCol = mix(pal.top, [pal.top[0] * 0.55, pal.top[1] * 0.6, pal.top[2] * 0.85], horizonDrop * (1 - night * 0.5));
     var sg = ctx.createLinearGradient(0, -big * 0.3, 0, hy);
@@ -338,11 +410,11 @@
     ctx.fillStyle = sg; ctx.fillRect(-big, -big, W + big * 2, hy + big);
 
     // stars
-    if (night > 0.05){
+    if (night > 0.05 && under < 0.9){
       ctx.fillStyle = '#fff';
       for (var i = 0; i < stars.length; i++){
         var s = stars[i]; if (s[1] > hy - 10) continue;
-        ctx.globalAlpha = night * (0.45 + 0.55 * Math.abs(Math.sin(now * 0.7 + s[3]))) * clamp((hy - s[1]) / (H * 0.25), 0, 1);
+        ctx.globalAlpha = (1 - under) * night * (0.45 + 0.55 * Math.abs(Math.sin(now * 0.7 + s[3]))) * clamp((hy - s[1]) / (H * 0.25), 0, 1);
         ctx.fillRect(s[0], s[1], s[2], s[2]);
       }
       ctx.globalAlpha = 1;
@@ -350,14 +422,16 @@
     // sun / moon glow
     var sunUp = Math.sin((h - 6) / 12 * Math.PI);    // 1 at noon, 0 at 6am/6pm
     var sx = W * 0.72, sy = hy - Math.max(-0.15, sunUp) * H * 0.9;
-    if (sunUp > -0.2 && sy < hy + 40){
+    if (sunUp > -0.2 && sy < hy + 40 && under < 0.95){
+      ctx.globalAlpha = 1 - under;
       var glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * 0.45);
       var warm = 1 - clamp(sunUp * 3, 0, 1);
       glow.addColorStop(0, rgb(mix([255,250,230], [255,180,110], warm), 0.95));
       glow.addColorStop(0.08, rgb(mix([255,245,215], [255,160,100], warm), 0.55));
       glow.addColorStop(1, 'rgba(255,200,150,0)');
       ctx.fillStyle = glow; ctx.fillRect(sx - H * 0.45, sy - H * 0.45, H * 0.9, H * 0.9);
-    } else if (night > 0.6){
+      ctx.globalAlpha = 1;
+    } else if (night > 0.6 && under < 0.5){
       ctx.fillStyle = 'rgba(240,240,225,0.9)'; ctx.beginPath(); ctx.arc(W * 0.25, hy - H * 0.33, H * 0.025, 0, Math.PI * 2); ctx.fill();
       var mg = ctx.createRadialGradient(W * 0.25, hy - H * 0.33, 0, W * 0.25, hy - H * 0.33, H * 0.12);
       mg.addColorStop(0, 'rgba(220,225,255,0.25)'); mg.addColorStop(1, 'rgba(220,225,255,0)'); ctx.fillStyle = mg; ctx.fillRect(0, 0, W, H);
@@ -436,6 +510,17 @@
     hz.addColorStop(0, rgb(pal.hor, 0.95)); hz.addColorStop(1, rgb(pal.hor, 0));
     ctx.fillStyle = hz; ctx.fillRect(-big, hy - 2, W + big * 2, H * 0.18 + 2);
 
+    // a floor of cloud below when flying above a thick layer
+    if (over > 0){
+      var fc = ctx.createLinearGradient(0, hy - 2, 0, H + big);
+      fc.addColorStop(0, rgb(mix(pal.cl, pal.hor, 0.5), over)); fc.addColorStop(0.2, rgb(mix(pal.cl, pal.cs, 0.25), over * 0.97));
+      fc.addColorStop(1, rgb(mix(pal.cl, pal.cs, 0.6), over * 0.97));
+      ctx.fillStyle = fc; ctx.fillRect(-big, hy - 2, W + big * 2, H - hy + big * 2);
+    }
+    // fog near the ground
+    var fog = WX.ok ? clamp(1 - WX.vis / 4000, 0, 0.92) * clamp(1 - cam / 0.4, 0, 1) : 0;
+    if (fog > 0){ ctx.fillStyle = rgb(mix(pal.hor, [200,200,205], 0.4), fog); ctx.fillRect(-big, -big, W + big * 2, H + big * 2); }
+
     // ---- clouds ----
     clouds.sort(function(a, b){ return b.d - a.d; });
     var inCloud = 0;
@@ -467,8 +552,32 @@
       ctx.fillRect(0, 0, W, H);
     }
 
+    // rain or snow (only below the clouds it falls from)
+    var dk2 = deck(), wet = dk2 ? clamp((dk2[1] - cam) / 0.4, 0, 1) : (cam < 1.5 ? 1 : 0);
+    if (drops.length && wet > 0){
+      var snow = WX.snow > 0, sp = v / 0.24;                              // 1 at cruise speed
+      var vx = W * (0.15 + sp * 2.6), vy = H * (snow ? 0.18 : 1.1) * (1 - Math.min(sp, 1) * 0.55);
+      var len = snow ? 0 : 0.08 + Math.min(sp, 1) * 0.05;
+      ctx.strokeStyle = rgb(mix(pal.hor, [235,240,250], 0.6), 0.75 * wet);
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.9 * wet) + ')';
+      ctx.lineWidth = Math.max(1.2, H / 450); ctx.beginPath();
+      for (var di = 0; di < drops.length; di++){
+        var dr = drops[di];
+        dr[0] += vx * dt * dr[2] / W; dr[1] += vy * dt * dr[2] / H + (snow ? Math.sin(now + di) * 0.0015 : 0);
+        if (dr[0] > 1.05 || dr[1] > 1.05){ if (Math.random() < 0.5){ dr[0] = -0.05; dr[1] = Math.random(); } else { dr[0] = Math.random(); dr[1] = -0.05; } }
+        var x0 = dr[0] * W, y0 = dr[1] * H;
+        if (snow){ ctx.moveTo(x0, y0); ctx.arc(x0, y0, H / 280 * dr[2] + sp * 0.8, 0, Math.PI * 2); }
+        else { ctx.moveTo(x0, y0); ctx.lineTo(x0 - vx * len * dr[2] / 8, y0 - vy * len * dr[2] / 8); }
+      }
+      if (snow) ctx.fill(); else ctx.stroke();
+    }
+    // lightning in a thunderstorm
+    if (WX.storm && (wet > 0 || inCloud > 0.2)){
+      if (now > nextFlash){ flash = 1; nextFlash = now + 6 + Math.random() * 18; }
+      if (flash > 0){ ctx.fillStyle = 'rgba(235,240,255,' + (flash * 0.55) + ')'; ctx.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 3.5); }
+    }
   }
-  var runwayOffset = 0;
+  var runwayOffset = 0, wxDim = 1;
 
   /* ================== captain messages ================== */
   var paTimer;
@@ -520,7 +629,7 @@
     var t = performance.now(); if (!force && t - cabinT < 2000) return; cabinT = t;
     var pal = palette(hourNow()), c = mix(pal.top, pal.hor, 0.5);
     var lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;   // about 0.6 in the day, 0.45 at sunset, 0.07 at night
-    var b = clamp(lum * 0.95, 0.11, 0.58);
+    var b = clamp(lum * 0.95 * wxDim, 0.11, 0.58);
     var warm = clamp((pal.hor[0] - pal.hor[2]) / 255, 0, 0.5);         // a little orange at sunrise and sunset
     document.getElementById('frame').style.filter = 'brightness(' + b.toFixed(3) + ') sepia(' + (warm * 0.35).toFixed(3) + ')';
   }
@@ -534,6 +643,7 @@
       var left = Math.max(0, state.total - state.elapsed);
       document.getElementById('bInfo').textContent = flight.no + ' to ' + flight.to + ' \u00B7 ' + (state.phase === 'arrived' ? 'Arrived' : Math.ceil(left / 60) + ' min left');
     } else document.getElementById('bInfo').textContent = 'Cruising at 35,000 ft';
+    if (WX.ok) document.getElementById('bInfo').textContent += ' \u00B7 Woodinville: ' + WX.text;
     requestAnimationFrame(loop);
   }
   function applyFrame(){ document.getElementById('frame').classList.toggle('off', !opts.frame); }
@@ -613,7 +723,7 @@
   window._mmWindow = { state: state, opts: opts };   // handy for testing
   resize();
   // draw a still view behind the menu
-  makeLayers(); makeSprites(palette(hourNow())); populate(); draw(0); updateCabin(true);
+  makeLayers(); makeSprites(palette(hourNow())); populate(); draw(0); updateCabin(true); loadWeather();
 })();
 </script>
 </body>
