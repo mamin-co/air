@@ -351,6 +351,9 @@
   .board table{ width:100%; border-collapse:collapse; font-size:0.95rem; min-width:560px; }
   .board th{ text-align:left; padding:8px 10px; color:#ffd15c; border-bottom:1px solid #244; letter-spacing:1px; font-size:0.8rem;}
   .board td{ padding:8px 10px; border-bottom:1px solid #1c3348; }
+  .bk-note{ margin:10px 0 4px; padding:12px 14px; border-radius:12px; background:#fff4d6; font-weight:600; font-size:.92rem; }
+  .bk-small{ margin-top:8px; font-size:.8rem; opacity:.6; text-align:right; }
+  .bk-go:disabled{ opacity:.4; cursor:not-allowed; }
   .bk-flight.off{ opacity:.45; cursor:not-allowed; } .bk-x{ color:#c62828; } .bk-d{ color:#d9480f; }
   .status-ontime{ color:#8fffb0; font-weight:700; }
   .status-board{ color:#ffd15c; font-weight:700; }
@@ -722,21 +725,24 @@
         return;
       }
       var st = bookState[al] = bookState[al] || { flight: open[0].no, date: MMAir.todayISO(), cabin: 'E', pref: 'window' };
+      if (!st.date || st.date < MMAir.todayISO()) st.date = MMAir.todayISO();
+      var canBook = open.filter(function(f){ return !MMAir.bookingClosed(f, st.date); });
       var cur = MMAir.findFlight(st.flight);
-      if (!cur || cur.status === 'cancelled' || cur.airline !== al) st.flight = open[0].no;
+      if (!cur || cur.status === 'cancelled' || cur.airline !== al || MMAir.bookingClosed(cur, st.date)) st.flight = canBook.length ? canBook[0].no : '';
       var h = '<div class="bk-step">1. Choose your flight</div><div class="bk-flights">';
       flights.forEach(function(f){
-        var arr = MMAir.addMinutes(MMAir.dep(f), f.minutes), gone = f.status === 'cancelled';
-        h += '<label class="bk-flight' + (st.flight === f.no ? ' sel' : '') + (gone ? ' off' : '') + '">'
-          + '<input type="radio" name="fl-' + al + '" value="' + f.no + '"' + (st.flight === f.no ? ' checked' : '') + (gone ? ' disabled' : '') + '>'
+        var arr = MMAir.addMinutes(MMAir.dep(f), f.minutes), gone = f.status === 'cancelled', closed = !gone && MMAir.bookingClosed(f, st.date);
+        h += '<label class="bk-flight' + (st.flight === f.no ? ' sel' : '') + (gone || closed ? ' off' : '') + '">'
+          + '<input type="radio" name="fl-' + al + '" value="' + f.no + '"' + (st.flight === f.no ? ' checked' : '') + (gone || closed ? ' disabled' : '') + '>'
           + '<span class="fno">' + f.no + '</span>'
           + '<span><div class="route">MIMA &rarr; ' + f.to + '</div>'
-          + '<div class="meta">' + (gone ? '<b class="bk-x">Cancelled</b>'
+          + '<div class="meta">' + (gone ? '<b class="bk-x">Cancelled</b>' : closed ? '<b class="bk-x">Booking closed</b> &middot; ' + MMAir.time12(MMAir.dep(f))
               : MMAir.time12(MMAir.dep(f)) + ' &ndash; ' + MMAir.time12(arr) + ' &middot; Gate ' + f.gate + ' &middot; ' + Math.floor(f.minutes/60) + 'h ' + (f.minutes%60) + 'm'
                 + (f.status === 'delayed' ? ' &middot; <b class="bk-d">Delayed</b>' : '')) + '</div></span>'
           + '<span class="price">$' + f.fare + '</span></label>';
       });
-      h += '</div><div class="bk-step">2. Trip details</div><div class="bk-row">'
+      h += '</div>' + (canBook.length ? '' : '<div class="bk-note">&#9200; Today&rsquo;s ' + A.name + ' flights are closed. Booking closes 30 minutes before departure. Pick tomorrow&rsquo;s date to book.</div>')
+        + '<div class="bk-step">2. Trip details</div><div class="bk-row">'
         + '<div class="bk-field"><label>Date</label><input type="date" class="bk-date" min="' + MMAir.todayISO() + '" value="' + st.date + '"></div>'
         + '<div class="bk-field"><label>Cabin</label><div class="seg bk-cabin">';
       Object.keys(CABINS).forEach(function(k){
@@ -750,11 +756,13 @@
       h += '</div></div></div>'
         + '<div class="bk-foot"><div class="bk-who">Passenger: <b>' + MMAir.esc(u.name) + '</b></div>'
         + '<div class="bk-total">Total<b class="bk-price"></b></div>'
-        + '<button type="button" class="bk-go">Get Boarding Pass &#9992;</button></div>';
+        + '<button type="button" class="bk-go"' + (st.flight ? '' : ' disabled') + '>Get Boarding Pass &#9992;</button></div>'
+        + '<div class="bk-small">Booking closes 30 minutes before departure.</div>';
       box.innerHTML = h;
 
       function price(){
         var f = MMAir.findFlight(st.flight);
+        if (!f){ box.querySelector('.bk-price').textContent = '\u2014'; return; }
         box.querySelector('.bk-price').textContent = '$' + (f.fare + CABINS[st.cabin].extra);
       }
       box.querySelectorAll('input[type=radio]').forEach(function(r){
@@ -764,7 +772,7 @@
           price();
         });
       });
-      box.querySelector('.bk-date').addEventListener('change', function(e){ st.date = e.target.value || MMAir.todayISO(); });
+      box.querySelector('.bk-date').addEventListener('change', function(e){ st.date = e.target.value || MMAir.todayISO(); renderBookers(); });
       [['.bk-cabin','cabin'],['.bk-pref','pref']].forEach(function(pair){
         box.querySelectorAll(pair[0] + ' button').forEach(function(b){
           b.addEventListener('click', function(){
@@ -782,7 +790,9 @@
   function issuePass(al){
     var u = MaminAuth.user();
     if (!u || MaminSettings.get().passesPaused){ renderBookers(); return; }
-    var st = bookState[al], c = CABINS[st.cabin];
+    var st = bookState[al], c = CABINS[st.cabin], f = MMAir.findFlight(st.flight);
+    // check again: time may have passed since the page was opened
+    if (!f || f.status === 'cancelled' || MMAir.bookingClosed(f, st.date)){ renderBookers(); return; }
     var pass = {
       name: u.name, flight: st.flight, date: st.date || MMAir.todayISO(), cabin: st.cabin,
       seat: MMAir.seat(st.cabin, st.pref), group: MMAir.rand(c.group[0], c.group[1]), conf: MMAir.confCode()

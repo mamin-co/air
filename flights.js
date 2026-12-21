@@ -114,6 +114,15 @@ MMAir.status = function (f, nowMins) {
   if (f.status === 'delayed') return { text: 'Delayed', cls: 'delay' };
   return { text: 'On time', cls: 'on' };
 };
+// Booking closes 30 minutes before departure (or before the delayed departure)
+MMAir.BOOK_CUTOFF = 30;
+MMAir.bookingClosed = function (f, dateISO) {
+  var today = MMAir.todayISO();
+  if (!dateISO || dateISO > today) return false;
+  if (dateISO < today) return true;
+  var n = new Date();
+  return n.getHours() * 60 + n.getMinutes() >= MMAir.mins(MMAir.dep(f)) - MMAir.BOOK_CUTOFF;
+};
 // Everything a departure board needs, sorted by departure time.
 // After the last flight of the day has gone, it shows tomorrow's schedule.
 MMAir.board = function () {
