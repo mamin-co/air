@@ -1,7 +1,8 @@
 // ============================================================
 // M&M AIR FLIGHTS — used by the booking pages, the boarding pass
 // and the QR scan page (verify.html).
-// To add a flight: copy a line and change it. Gates: Hawaimin uses A, Teximac uses B.
+// Flights are edited in Mamin Admin (mamin.is-cool.dev/admin). The list below is
+// only used until Admin has saved flights, or if the Worker can't be reached.
 // ============================================================
 var AIRLINES = {
   HM: { name: 'Hawaimin', color1: '#2E9CD6', color2: '#2FBF71', color3: '#FF6FA5' },
@@ -96,3 +97,41 @@ var MMAir = {
     });
   }
 };
+
+// ---------- departure times and statuses ----------
+// The departure time after any delay
+MMAir.dep = function (f) { return f.status === 'delayed' && f.delayedTo ? f.delayedTo : f.depart; };
+MMAir.mins = function (t) { var p = String(t).split(':'); return (+p[0]) * 60 + (+p[1]); };
+// Status of one flight right now: { text, cls } where cls is on | board | final | delay | gone | cancel
+MMAir.status = function (f, nowMins) {
+  var st = (window.MaminSettings && MaminSettings.get()) || {};
+  if (nowMins == null) { var n = new Date(); nowMins = n.getHours() * 60 + n.getMinutes(); }
+  if (st.airClosed || f.status === 'cancelled') return { text: 'Cancelled', cls: 'cancel' };
+  var dep = MMAir.mins(MMAir.dep(f));
+  if (nowMins >= dep) return { text: 'Departed', cls: 'gone' };
+  if (nowMins >= dep - 10) return { text: 'Final call', cls: 'final' };
+  if (nowMins >= dep - 30) return { text: 'Boarding', cls: 'board' };
+  if (f.status === 'delayed') return { text: 'Delayed', cls: 'delay' };
+  return { text: 'On time', cls: 'on' };
+};
+// Everything a departure board needs, sorted by departure time.
+// After the last flight of the day has gone, it shows tomorrow's schedule.
+MMAir.board = function () {
+  var n = new Date(), now = n.getHours() * 60 + n.getMinutes();
+  var live = FLIGHTS.filter(function (f) { return f.status !== 'cancelled'; });
+  var last = Math.max.apply(null, live.map(function (f) { return MMAir.mins(MMAir.dep(f)); }).concat([-1]));
+  var tomorrow = live.length && now >= last;
+  return FLIGHTS.slice().sort(function (a, b) { return MMAir.mins(MMAir.dep(a)) - MMAir.mins(MMAir.dep(b)); }).map(function (f) {
+    var s = MMAir.status(f, tomorrow ? -1 : now);
+    if (tomorrow && s.cls !== 'cancel') s = { text: 'Tomorrow', cls: 'on' };
+    return { f: f, time: MMAir.time12(MMAir.dep(f)), was: f.status === 'delayed' && f.delayedTo ? MMAir.time12(f.depart) : '', text: s.text, cls: s.cls };
+  });
+};
+
+// Flights edited in Mamin Admin replace the built-in list
+(function () {
+  try {
+    var fl = window.MaminSettings && MaminSettings.get().flights;
+    if (Array.isArray(fl) && fl.length) { FLIGHTS.length = 0; fl.forEach(function (f) { FLIGHTS.push(f); }); }
+  } catch (e) {}
+})();

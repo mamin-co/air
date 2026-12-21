@@ -87,11 +87,12 @@
       return;
     }
 
-    var today = MMAir.todayISO(), board = MMAir.addMinutes(f.depart, -30);
+    var today = MMAir.todayISO(), board = MMAir.addMinutes(MMAir.dep(f), -30);
     var cls, icon, title, msg;
     if (p.date < today){ cls = 'warn'; icon = '!'; title = 'FLIGHT DEPARTED'; msg = 'This pass was for ' + MMAir.prettyDate(p.date) + '.'; }
     else if (p.date > today){ cls = 'ok'; icon = '&#10003;'; title = 'VALID PASS'; msg = 'See you on ' + MMAir.prettyDate(p.date) + '!'; }
     else { cls = 'ok'; icon = '&#10003;'; title = 'CLEARED TO BOARD'; msg = 'Welcome aboard, ' + e(p.name.split(' ')[0]) + '!'; }
+    if (p.date >= today && f.status === 'cancelled'){ cls = 'bad'; icon = '&times;'; title = 'FLIGHT CANCELLED'; msg = 'Sorry! ' + f.no + ' to ' + e(f.to) + ' is cancelled.'; }
 
     var A = AIRLINES[f.airline], cab = (CABINS[p.cabin] || CABINS.E).name;
     out.innerHTML =
@@ -108,7 +109,7 @@
       +     '<div class="f big"><div class="l">Group</div><div class="v">' + e(p.group) + '</div></div>'
       +     '<div class="f"><div class="l">Date</div><div class="v">' + MMAir.prettyDate(p.date) + '</div></div>'
       +     '<div class="f"><div class="l">Boarding</div><div class="v">' + MMAir.time12(board) + '</div></div>'
-      +     '<div class="f"><div class="l">Departs</div><div class="v">' + MMAir.time12(f.depart) + '</div></div>'
+      +     '<div class="f"><div class="l">Departs</div><div class="v">' + MMAir.time12(MMAir.dep(f)) + (f.status === 'delayed' ? ' (delayed)' : '') + '</div></div>'
       +   '</div>'
       +   '<div class="conf"><span>CONF ' + e(p.conf) + '</span><span>' + cab.toUpperCase() + '</span></div>'
       + '</div>' + links;

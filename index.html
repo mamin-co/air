@@ -351,9 +351,15 @@
   .board table{ width:100%; border-collapse:collapse; font-size:0.95rem; min-width:560px; }
   .board th{ text-align:left; padding:8px 10px; color:#ffd15c; border-bottom:1px solid #244; letter-spacing:1px; font-size:0.8rem;}
   .board td{ padding:8px 10px; border-bottom:1px solid #1c3348; }
+  .bk-flight.off{ opacity:.45; cursor:not-allowed; } .bk-x{ color:#c62828; } .bk-d{ color:#d9480f; }
   .status-ontime{ color:#8fffb0; font-weight:700; }
   .status-board{ color:#ffd15c; font-weight:700; }
   .status-delay{ color:#ff8f8f; font-weight:700; }
+  .status-final{ color:#ffd15c; font-weight:800; animation:bd-blink 1s steps(2) infinite; }
+  .status-gone{ color:#7f93a8; font-weight:700; }
+  .status-cancel{ color:#ff6b6b; font-weight:800; }
+  .board td s{ opacity:.55; margin-right:6px; }
+  @keyframes bd-blink{ 50%{ opacity:.35; } }
 
   .gate-grid{
     display:grid;
@@ -489,13 +495,8 @@
     <h2>Departure Board</h2>
     <div class="board">
       <table>
-        <tr><th>Flight</th><th>Airline</th><th>Destination</th><th>Departs</th><th>Gate</th><th>Status</th></tr>
-        <tr><td>HM 12</td><td>Hawaimin</td><td>Palm Bay</td><td>9:15 AM</td><td>A1</td><td class="status-ontime">On Time</td></tr>
-        <tr><td>TX 45</td><td>Teximac</td><td>Canyon City</td><td>10:05 AM</td><td>B2</td><td class="status-board">Boarding</td></tr>
-        <tr><td>HM 7</td><td>Hawaimin</td><td>Coral Cove</td><td>11:40 AM</td><td>A2</td><td class="status-ontime">On Time</td></tr>
-        <tr><td>TX 19</td><td>Teximac</td><td>Pine Ridge</td><td>1:20 PM</td><td>B1</td><td class="status-delay">Delayed</td></tr>
-        <tr><td>HM 21</td><td>Hawaimin</td><td>Shell Shore</td><td>2:30 PM</td><td>A1</td><td class="status-ontime">On Time</td></tr>
-        <tr><td>TX 33</td><td>Teximac</td><td>Rustwood</td><td>4:45 PM</td><td>B2</td><td class="status-ontime">On Time</td></tr>
+        <thead><tr><th>Flight</th><th>Airline</th><th>Destination</th><th>Departs</th><th>Gate</th><th>Status</th></tr></thead>
+        <tbody id="airBoard"></tbody>
       </table>
     </div>
 
@@ -715,15 +716,24 @@
         return;
       }
       var flights = FLIGHTS.filter(function(f){ return f.airline === al; });
-      var st = bookState[al] = bookState[al] || { flight: flights[0].no, date: MMAir.todayISO(), cabin: 'E', pref: 'window' };
+      var open = flights.filter(function(f){ return f.status !== 'cancelled'; });
+      if (!open.length){
+        box.innerHTML = '<div class="bk-locked"><div class="big">&#9888;&#65039;</div><h3>No ' + A.name + ' flights right now</h3><p>All ' + A.name + ' flights are cancelled. Check back soon!</p></div>';
+        return;
+      }
+      var st = bookState[al] = bookState[al] || { flight: open[0].no, date: MMAir.todayISO(), cabin: 'E', pref: 'window' };
+      var cur = MMAir.findFlight(st.flight);
+      if (!cur || cur.status === 'cancelled' || cur.airline !== al) st.flight = open[0].no;
       var h = '<div class="bk-step">1. Choose your flight</div><div class="bk-flights">';
       flights.forEach(function(f){
-        var arr = MMAir.addMinutes(f.depart, f.minutes);
-        h += '<label class="bk-flight' + (st.flight === f.no ? ' sel' : '') + '">'
-          + '<input type="radio" name="fl-' + al + '" value="' + f.no + '"' + (st.flight === f.no ? ' checked' : '') + '>'
+        var arr = MMAir.addMinutes(MMAir.dep(f), f.minutes), gone = f.status === 'cancelled';
+        h += '<label class="bk-flight' + (st.flight === f.no ? ' sel' : '') + (gone ? ' off' : '') + '">'
+          + '<input type="radio" name="fl-' + al + '" value="' + f.no + '"' + (st.flight === f.no ? ' checked' : '') + (gone ? ' disabled' : '') + '>'
           + '<span class="fno">' + f.no + '</span>'
           + '<span><div class="route">MIMA &rarr; ' + f.to + '</div>'
-          + '<div class="meta">' + MMAir.time12(f.depart) + ' &ndash; ' + MMAir.time12(arr) + ' &middot; Gate ' + f.gate + ' &middot; ' + Math.floor(f.minutes/60) + 'h ' + (f.minutes%60) + 'm</div></span>'
+          + '<div class="meta">' + (gone ? '<b class="bk-x">Cancelled</b>'
+              : MMAir.time12(MMAir.dep(f)) + ' &ndash; ' + MMAir.time12(arr) + ' &middot; Gate ' + f.gate + ' &middot; ' + Math.floor(f.minutes/60) + 'h ' + (f.minutes%60) + 'm'
+                + (f.status === 'delayed' ? ' &middot; <b class="bk-d">Delayed</b>' : '')) + '</div></span>'
           + '<span class="price">$' + f.fare + '</span></label>';
       });
       h += '</div><div class="bk-step">2. Trip details</div><div class="bk-row">'
@@ -780,9 +790,21 @@
     showPass(pass);
   }
 
+  // MIMA departure board: built from the flight list, statuses update by themselves
+  function airBoard(){
+    var tb = document.getElementById('airBoard'); if (!tb) return;
+    var map = { on: 'ontime', board: 'board', final: 'final', delay: 'delay', gone: 'gone', cancel: 'cancel' };
+    tb.innerHTML = MMAir.board().map(function(r){
+      var f = r.f, A = AIRLINES[f.airline] || { name: f.airline };
+      return '<tr><td>' + MMAir.esc(f.no) + '</td><td>' + MMAir.esc(A.name) + '</td><td>' + MMAir.esc(f.to) + '</td><td>'
+        + (r.was ? '<s>' + r.was + '</s>' : '') + r.time + '</td><td>' + MMAir.esc(f.gate) + '</td><td class="status-' + map[r.cls] + '">' + r.text + '</td></tr>';
+    }).join('');
+  }
+  airBoard(); setInterval(airBoard, 20000);
+
   function ticketHTML(p){
     var f = MMAir.findFlight(p.flight), A = AIRLINES[f.airline], e = MMAir.esc;
-    var board = MMAir.addMinutes(f.depart, -30);
+    var board = MMAir.addMinutes(MMAir.dep(f), -30);
     return '<div class="ticket tk-' + f.airline + '">'
       + '<div class="tk-main">'
       +   '<div class="tk-head"><div class="tk-air">' + A.name.toUpperCase() + '<small>An M&amp;M Air airline</small></div>'
@@ -798,7 +820,7 @@
       +       '<div class="tk-f big"><div class="l">Gate</div><div class="v">' + f.gate + '</div></div>'
       +       '<div class="tk-f big"><div class="l">Seat</div><div class="v">' + e(p.seat) + '</div></div>'
       +       '<div class="tk-f"><div class="l">Boarding</div><div class="v">' + MMAir.time12(board) + '</div></div>'
-      +       '<div class="tk-f"><div class="l">Departs</div><div class="v">' + MMAir.time12(f.depart) + '</div></div>'
+      +       '<div class="tk-f"><div class="l">Departs</div><div class="v">' + MMAir.time12(MMAir.dep(f)) + '</div></div>'
       +     '</div>'
       +   '</div>'
       +   '<div class="tk-foot"><span>CONF ' + e(p.conf) + '</span><span>GROUP ' + e(p.group) + '</span><span>M&amp;M AIR</span></div>'
