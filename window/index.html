@@ -593,7 +593,7 @@
   }
 
   /* ================== announcements from Mamin Admin ================== */
-  // Checks every 15 seconds; a new one gets the chime, the message bubble and is read out loud
+  // Checks every few seconds; a new one gets the chime, the message bubble and is read out loud
   var paSeen = null;
   function captain(text){
     var el = document.getElementById('pa');
@@ -623,7 +623,8 @@
       if (pa.id !== paSeen){ paSeen = pa.id; if (running) captain(pa.text); }
     }).catch(function(){});
   }
-  checkPA(); setInterval(checkPA, 15000);
+  // every 4 seconds while flying and on screen (keeps it quick without using up the free Cloudflare limit)
+  checkPA(); setInterval(function(){ if (running && !document.hidden) checkPA(); }, 4000);
 
   /* ================== sound ================== */
   var AC = null, master = null, hum = null, humFilter = null;
