@@ -6,8 +6,10 @@
 // ============================================================
 var AIRLINES = {
   HM: { name: 'Hawaimin', color1: '#2E9CD6', color2: '#2FBF71', color3: '#FF6FA5' },
-  TX: { name: 'Teximac',  color1: '#005C5C', color2: '#003c3c', color3: '#3E8E8E' }
+  TX: { name: 'Teximac',  color1: '#005C5C', color2: '#003c3c', color3: '#3E8E8E' },
+  AW: { name: 'Anywair',  color1: '#6C4BD8', color2: '#FF9F43', color3: '#FFD93D' }
 };
+// Hawaimin and Teximac fly to real places (Hawaii and Texas). Anywair flies to made-up places.
 
 var FLIGHTS = [
   { no: 'HM 12', airline: 'HM', to: 'Palm Bay',    code: 'PLB', gate: 'A1', depart: '09:15', minutes: 95,  fare: 120 },
@@ -15,7 +17,10 @@ var FLIGHTS = [
   { no: 'HM 21', airline: 'HM', to: 'Shell Shore', code: 'SHS', gate: 'A1', depart: '14:30', minutes: 120, fare: 140 },
   { no: 'TX 45', airline: 'TX', to: 'Canyon City', code: 'CYC', gate: 'B2', depart: '10:05', minutes: 150, fare: 150 },
   { no: 'TX 19', airline: 'TX', to: 'Pine Ridge',  code: 'PNR', gate: 'B1', depart: '13:20', minutes: 85,  fare: 110 },
-  { no: 'TX 33', airline: 'TX', to: 'Rustwood',    code: 'RWD', gate: 'B2', depart: '16:45', minutes: 110, fare: 135 }
+  { no: 'TX 33', airline: 'TX', to: 'Rustwood',    code: 'RWD', gate: 'B2', depart: '16:45', minutes: 110, fare: 135 },
+  { no: 'AW 1',  airline: 'AW', to: 'Cloudtopia',  code: 'CLT', gate: 'C1', depart: '08:30', minutes: 120, fare: 99  },
+  { no: 'AW 9',  airline: 'AW', to: 'Marshmallow Mountain', code: 'MSM', gate: 'C2', depart: '12:15', minutes: 90, fare: 89 },
+  { no: 'AW 42', airline: 'AW', to: 'Nowhere',     code: 'NWH', gate: 'C1', depart: '17:30', minutes: 150, fare: 142 }
 ];
 
 var CABINS = {

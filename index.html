@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>M&amp;M Air &mdash; MIMA Airport, Hawaimin &amp; Teximac | A Mamin Company</title>
+<title>M&amp;M Air &mdash; MIMA Airport, Hawaimin, Teximac &amp; Anywair | A Mamin Company</title>
 
 <!-- Favicons -->
 <link rel="icon" type="image/x-icon" href="favicon.ico">
@@ -37,6 +37,9 @@
     --hawaimin-pink:#FF6FA5;
     --hawaimin-green:#2FBF71;
     --hawaimin-blue:#2E9CD6;
+    --anywair-purple:#6C4BD8;
+    --anywair-orange:#FF9F43;
+    --anywair-yellow:#FFD93D;
     --teximac-green:#005C5C;
     --teximac-green-light:#3E8E8E;
     --paper:#FBF9F4;
@@ -103,6 +106,7 @@
   .tab.active.airport{ color:var(--mamin-blue-dark); }
   .tab.active.hawaimin{ color:#0b6b46; }
   .tab.active.teximac{ color:var(--teximac-green); }
+  .tab.active.anywair{ color:var(--anywair-purple); }
   .tab.active.contact{ color:var(--mamin-blue-dark); }
 
   .contact-card{
@@ -148,6 +152,9 @@
   .booker[data-airline=HM] .price{ color:#0b6b46; }
   .booker[data-airline=TX] .fno{ background:var(--teximac-green); }
   .booker[data-airline=TX] .bk-flight.sel{ border-color:var(--teximac-green); background:#eef6f6; }
+  .booker[data-airline=AW] .fno{ background:linear-gradient(135deg,var(--anywair-purple),var(--anywair-orange)); }
+  .booker[data-airline=AW] .bk-flight.sel{ border-color:var(--anywair-purple); background:#f4f0ff; }
+  .booker[data-airline=AW] .price{ color:var(--anywair-purple); }
   .booker[data-airline=TX] .price{ color:var(--teximac-green); }
   .bk-row{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
   .bk-field label{ display:block; font-size:0.75rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--mamin-blue-dark); margin-bottom:6px; }
@@ -167,6 +174,7 @@
   .bk-go:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,0.15); }
   .booker[data-airline=HM] .bk-go{ background:linear-gradient(135deg,var(--hawaimin-blue),var(--hawaimin-green) 60%,var(--hawaimin-pink)); }
   .booker[data-airline=TX] .bk-go{ background:linear-gradient(135deg,var(--teximac-green),#003c3c); }
+  .booker[data-airline=AW] .bk-go{ background:linear-gradient(135deg,var(--anywair-purple),var(--anywair-orange) 60%,var(--anywair-yellow)); }
   .bk-locked{ text-align:center; padding:14px 6px; }
   .bk-locked .big{ font-size:2.4rem; }
   .bk-locked h3{ margin:8px 0 6px; font-size:1.25rem; }
@@ -220,6 +228,8 @@
   .tk-stub-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; margin-top:12px; text-align:left; }
   .tk-HM .tk-head{ background:linear-gradient(120deg,var(--hawaimin-blue),var(--hawaimin-green) 55%,var(--hawaimin-pink)); }
   .tk-TX .tk-head{ background:linear-gradient(120deg,var(--teximac-green),#003c3c); }
+  .tk-AW .tk-head{ background:linear-gradient(120deg,var(--anywair-purple),var(--anywair-orange) 60%,var(--anywair-yellow)); }
+  .tk-AW .tk-city .c{ color:var(--anywair-purple); }
   .tk-HM .tk-city .c{ color:#1d7fb4; } .tk-TX .tk-city .c{ color:var(--teximac-green); }
   @media (max-width:700px){
     .ticket{ flex-direction:column; }
@@ -324,6 +334,7 @@
   .brand-card.airport{ background:linear-gradient(135deg,var(--mamin-blue),#3B7FD1); }
   .brand-card.hawaimin{ background:linear-gradient(135deg,var(--hawaimin-pink),var(--hawaimin-green)); }
   .brand-card.teximac{ background:linear-gradient(135deg,var(--teximac-green),var(--teximac-green-light)); }
+  .brand-card.anywair{ background:linear-gradient(135deg,var(--anywair-purple),var(--anywair-orange) 60%,var(--anywair-yellow)); }
 
   .stat-strip{
     display:flex;
@@ -381,6 +392,7 @@
   .gate .who{ font-weight:700; margin-top:4px; }
   .gate .who.hawaimin{ color:#0b6b46; }
   .gate .who.teximac{ color:var(--teximac-green); }
+  .gate .who.anywair{ color:var(--anywair-purple); }
 
   /* ===== Hawaimin ===== */
   #hawaimin .hero{ background:linear-gradient(135deg,var(--hawaimin-blue),var(--hawaimin-green) 55%,var(--hawaimin-pink)); }
@@ -419,6 +431,10 @@
   .book-phone{ font-size:1.5rem; font-weight:800; letter-spacing:0.5px; }
   .hawaimin-banner{ background:linear-gradient(135deg,var(--hawaimin-blue),var(--hawaimin-green)); }
   .teximac-banner{ background:linear-gradient(135deg,var(--teximac-green),#003c3c); }
+  .anywair-banner{ background:linear-gradient(135deg,var(--anywair-purple),var(--anywair-orange) 60%,var(--anywair-yellow)); }
+  /* ===== Anywair ===== */
+  #anywair .hero{ background:linear-gradient(135deg,var(--anywair-purple),var(--anywair-orange) 60%,var(--anywair-yellow)); }
+  .perk.aw{ background:var(--anywair-purple); } .perk.aw2{ background:var(--anywair-orange); }
   .swatch-row{ display:flex; align-items:center; gap:12px; margin-top:22px; }
   .swatch{ width:46px; height:46px; border-radius:8px; background:var(--teximac-green); box-shadow:0 2px 6px rgba(0,0,0,0.2);}
   .swatch-info{ font-family:'Courier New',monospace; font-size:0.85rem; opacity:0.85; }
@@ -446,6 +462,7 @@
   <button class="tab airport" data-page="airport" onclick="showPage('airport',this)">MIMA Airport</button>
   <button class="tab hawaimin" data-page="hawaimin" onclick="showPage('hawaimin',this)">Hawaimin</button>
   <button class="tab teximac" data-page="teximac" onclick="showPage('teximac',this)">Teximac</button>
+  <button class="tab anywair" data-page="anywair" onclick="showPage('anywair',this)">Anywair</button>
   <button class="tab contact" id="contactTab" data-page="contact" onclick="showPage('contact',this)">Contact Us</button>
   <a class="tab owner-only" id="windowTab" href="window/" style="display:none">&#129695; Window Seat</a>
   <button class="tab account" id="acctTab" data-page="account" onclick="showPage('account',this)">Sign In</button>
@@ -458,7 +475,7 @@
       <div class="code">M&amp;M AIR</div>
       <div class="eyebrow" style="color:white;">A Mamin Company</div>
       <h1>Owning the skies, one gate at a time.</h1>
-      <p class="tagline" style="color:white; opacity:0.95;">M&amp;M Air runs M.I.M.A Airport and two airlines, Hawaimin and Teximac. Pick a page below to explore.</p>
+      <p class="tagline" style="color:white; opacity:0.95;">M&amp;M Air runs M.I.M.A Airport and three airlines: Hawaimin, Teximac and Anywair. Pick a page below to explore.</p>
     </div>
 
     <div class="brand-grid">
@@ -474,12 +491,16 @@
         <h3>Teximac</h3>
         <p>Northwest Green fleet flying the wide open routes.</p>
       </button>
+      <button class="brand-card anywair" onclick="showPage('anywair', document.querySelector('.tab.anywair'))">
+        <h3>Anywair</h3>
+        <p>Fly anywhere&hellip; even places that don&rsquo;t exist.</p>
+      </button>
     </div>
 
     <div class="stat-strip">
-      <div class="stat"><div class="num">2</div><div class="lbl">Airlines</div></div>
+      <div class="stat"><div class="num">3</div><div class="lbl">Airlines</div></div>
       <div class="stat"><div class="num">1</div><div class="lbl">Airport</div></div>
-      <div class="stat"><div class="num">4</div><div class="lbl">Gates at MIMA</div></div>
+      <div class="stat"><div class="num">6</div><div class="lbl">Gates at MIMA</div></div>
       <div class="stat"><div class="num">&hearts;</div><div class="lbl">A Mamin Company</div></div>
     </div>
   </section>
@@ -492,7 +513,7 @@
       <div class="code">MIMA</div>
       <div class="eyebrow" style="color:white;">Mamin International Airport</div>
       <h1>M.I.M.A Airport</h1>
-      <p class="tagline" style="color:white; opacity:0.95;">The one and only airport run by M&amp;M Air. Home base for both Hawaimin and Teximac.</p>
+      <p class="tagline" style="color:white; opacity:0.95;">The one and only airport run by M&amp;M Air. Home base for Hawaimin, Teximac and Anywair.</p>
     </div>
 
     <h2>Departure Board</h2>
@@ -509,6 +530,8 @@
       <div class="gate"><div class="letter">A2</div><div class="who hawaimin">Hawaimin</div></div>
       <div class="gate"><div class="letter">B1</div><div class="who teximac">Teximac</div></div>
       <div class="gate"><div class="letter">B2</div><div class="who teximac">Teximac</div></div>
+      <div class="gate"><div class="letter">C1</div><div class="who anywair">Anywair</div></div>
+      <div class="gate"><div class="letter">C2</div><div class="who anywair">Anywair</div></div>
     </div>
   </section>
 </div>
@@ -575,6 +598,36 @@
 
 
 
+<!-- ================= ANYWAIR ================= -->
+<div id="anywair" class="page">
+  <section>
+    <div class="hero">
+      <div class="code">AW</div>
+      <div class="eyebrow" style="color:white;">An M&amp;M Air Airline</div>
+      <h1>Anywair</h1>
+      <p class="tagline" style="color:white; opacity:0.95;">Fly anywhere&hellip; even places that don&rsquo;t exist. Hawaimin and Teximac fly to real places. Anywair flies to made-up ones, like Cloudtopia and Marshmallow Mountain.</p>
+    </div>
+
+    <h2>Book a Flight</h2>
+    <div class="booker" data-airline="AW"></div>
+
+    <h2>Onboard Perks</h2>
+    <div class="perk-row">
+      <span class="perk aw">Cloud Pillows</span>
+      <span class="perk aw2">Mystery Snacks</span>
+      <span class="perk aw">Maps to Nowhere</span>
+    </div>
+
+    <div class="book-banner anywair-banner members-only mamin-members-only" style="display:none">
+      <div class="book-text">
+        <div class="book-title">Questions about flying Anywair?</div>
+        <div class="book-sub">Give us a call</div>
+      </div>
+      <div class="book-phone">(425) 600-9957</div>
+    </div>
+  </section>
+</div>
+
 <!-- ================= CONTACT US ================= -->
 <div id="contact" class="page">
   <section>
@@ -582,7 +635,7 @@
       <div class="code">HELP</div>
       <div class="eyebrow" style="color:white;">Get In Touch</div>
       <h1>Contact Us</h1>
-      <p class="tagline" style="color:white; opacity:0.95;">Questions about M&amp;M Air, MIMA Airport, Hawaimin, or Teximac? Call or email us.</p>
+      <p class="tagline" style="color:white; opacity:0.95;">Questions about M&amp;M Air, MIMA Airport, Hawaimin, Teximac or Anywair? Call or email us.</p>
     </div>
 
     <div class="contact-card mamin-members-only">
@@ -648,7 +701,7 @@
   </section>
 </div>
 
-<footer>&copy; M&amp;M Air &mdash; MIMA Airport &middot; Hawaimin &middot; Teximac<br>Part of <a href="https://mamin.is-cool.dev/" style="color:inherit;font-weight:700;">Mamin</a> &middot; Sister site: <a href="https://mamin.is-cool.dev/lounge/" style="color:inherit;font-weight:700;">M&amp;M Lounge</a></footer>
+<footer>&copy; M&amp;M Air &mdash; MIMA Airport &middot; Hawaimin &middot; Teximac &middot; Anywair<br>Part of <a href="https://mamin.is-cool.dev/" style="color:inherit;font-weight:700;">Mamin</a> &middot; Sister site: <a href="https://mamin.is-cool.dev/lounge/" style="color:inherit;font-weight:700;">M&amp;M Lounge</a></footer>
 
 <script>
   function refreshAccount(){
