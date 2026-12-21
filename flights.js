@@ -131,6 +131,7 @@ MMAir.bookingClosed = function (f, dateISO) {
 // Everything a departure board needs, sorted by departure time.
 // After the last flight of the day has gone, it shows tomorrow's schedule.
 MMAir.board = function () {
+  var st0 = (window.MaminSettings && MaminSettings.get()) || {};
   var n = new Date(), now = n.getHours() * 60 + n.getMinutes();
   var live = FLIGHTS.filter(function (f) { return f.status !== 'cancelled'; });
   var last = Math.max.apply(null, live.map(function (f) { return MMAir.mins(MMAir.dep(f)); }).concat([-1]));
@@ -138,7 +139,8 @@ MMAir.board = function () {
   return FLIGHTS.slice().sort(function (a, b) { return MMAir.mins(MMAir.dep(a)) - MMAir.mins(MMAir.dep(b)); }).map(function (f) {
     var s = MMAir.status(f, tomorrow ? -1 : now);
     if (tomorrow && s.cls !== 'cancel') s = { text: 'Tomorrow', cls: 'on' };
-    return { f: f, time: MMAir.time12(MMAir.dep(f)), was: f.status === 'delayed' && f.delayedTo ? MMAir.time12(f.depart) : '', text: s.text, cls: s.cls };
+    var why = f.reason && (s.cls === 'cancel' || s.cls === 'delay') && !(st0.airClosed && f.status !== 'cancelled') ? f.reason : '';
+    return { f: f, time: MMAir.time12(MMAir.dep(f)), was: f.status === 'delayed' && f.delayedTo ? MMAir.time12(f.depart) : '', text: s.text, cls: s.cls, why: why };
   });
 };
 

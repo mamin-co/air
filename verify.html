@@ -94,7 +94,8 @@
     if (p.date < today){ cls = 'warn'; icon = '!'; title = 'FLIGHT DEPARTED'; msg = 'This pass was for ' + MMAir.prettyDate(p.date) + '.'; }
     else if (p.date > today){ cls = 'ok'; icon = '&#10003;'; title = 'VALID PASS'; msg = 'See you on ' + MMAir.prettyDate(p.date) + '!'; }
     else { cls = 'ok'; icon = '&#10003;'; title = 'CLEARED TO BOARD'; msg = 'Welcome aboard, ' + e(p.name.split(' ')[0]) + '!'; }
-    if (p.date >= today && f.status === 'cancelled'){ cls = 'bad'; icon = '&times;'; title = 'FLIGHT CANCELLED'; msg = 'Sorry! ' + f.no + ' to ' + e(f.to) + ' is cancelled.'; }
+    if (p.date >= today && f.status === 'cancelled'){ cls = 'bad'; icon = '&times;'; title = 'FLIGHT CANCELLED'; msg = 'Sorry! ' + f.no + ' to ' + e(f.to) + ' is cancelled' + (f.reason ? ' ' + e(f.reason) : '') + '.'; }
+    else if (p.date === today && f.status === 'delayed' && f.reason) msg += ' This flight is delayed ' + e(f.reason) + '.';
 
     var A = AIRLINES[f.airline], cab = (CABINS[p.cabin] || CABINS.E).name;
     out.innerHTML =

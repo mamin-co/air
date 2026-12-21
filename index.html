@@ -373,6 +373,7 @@
   .status-gone{ color:#7f93a8; font-weight:700; }
   .status-cancel{ color:#ff6b6b; font-weight:800; }
   .board td s{ opacity:.55; margin-right:6px; }
+  .board td small.why{ display:block; font-size:.72rem; font-weight:400; opacity:.75; white-space:normal; }
   @keyframes bd-blink{ 50%{ opacity:.35; } }
 
   .gate-grid{
@@ -789,9 +790,9 @@
           + '<input type="radio" name="fl-' + al + '" value="' + f.no + '"' + (st.flight === f.no ? ' checked' : '') + (gone || closed ? ' disabled' : '') + '>'
           + '<span class="fno">' + f.no + '</span>'
           + '<span><div class="route">MIMA &rarr; ' + f.to + '</div>'
-          + '<div class="meta">' + (gone ? '<b class="bk-x">Cancelled</b>' : closed ? '<b class="bk-x">Booking closed</b> &middot; ' + MMAir.time12(MMAir.dep(f))
+          + '<div class="meta">' + (gone ? '<b class="bk-x">Cancelled' + (f.reason ? ' ' + MMAir.esc(f.reason) : '') + '</b>' : closed ? '<b class="bk-x">Booking closed</b> &middot; ' + MMAir.time12(MMAir.dep(f))
               : MMAir.time12(MMAir.dep(f)) + ' &ndash; ' + MMAir.time12(arr) + ' &middot; Gate ' + f.gate + ' &middot; ' + Math.floor(f.minutes/60) + 'h ' + (f.minutes%60) + 'm'
-                + (f.status === 'delayed' ? ' &middot; <b class="bk-d">Delayed</b>' : '')) + '</div></span>'
+                + (f.status === 'delayed' ? ' &middot; <b class="bk-d">Delayed' + (f.reason ? ' ' + MMAir.esc(f.reason) : '') + '</b>' : '')) + '</div></span>'
           + '<span class="price">$' + f.fare + '</span></label>';
       });
       h += '</div>' + (canBook.length ? '' : '<div class="bk-note">&#9200; Today&rsquo;s ' + A.name + ' flights are closed. Booking closes 30 minutes before departure. Pick tomorrow&rsquo;s date to book.</div>')
@@ -860,7 +861,7 @@
     tb.innerHTML = MMAir.board().map(function(r){
       var f = r.f, A = AIRLINES[f.airline] || { name: f.airline };
       return '<tr><td>' + MMAir.esc(f.no) + '</td><td>' + MMAir.esc(A.name) + '</td><td>' + MMAir.esc(f.to) + '</td><td>'
-        + (r.was ? '<s>' + r.was + '</s>' : '') + r.time + '</td><td>' + MMAir.esc(f.gate) + '</td><td class="status-' + map[r.cls] + '">' + r.text + '</td></tr>';
+        + (r.was ? '<s>' + r.was + '</s>' : '') + r.time + '</td><td>' + MMAir.esc(f.gate) + '</td><td class="status-' + map[r.cls] + '">' + r.text + (r.why ? '<small class="why">' + MMAir.esc(r.why) + '</small>' : '') + '</td></tr>';
     }).join('');
   }
   airBoard(); setInterval(airBoard, 20000);
